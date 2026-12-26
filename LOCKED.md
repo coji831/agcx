@@ -52,6 +52,16 @@ construction and is now tested in both directions, so a later refactor cannot qu
 
 The memory-tree skeleton, the stdlib runner and its gates, the harness ports and the adoption runbook.
 
+## One agent, one plan
+
+| Was | Is |
+| --- | --- |
+| nothing said which plan was in force, or who was working it | a plan being worked carries `status: active` and `owner: <label>`; one owner per plan, one active plan per label |
+| a second plan for the same purpose could be added beside the first | it is a rewrite of the existing leaf |
+| `## Now` named one next step for the whole topic | with active plans it holds one line per plan, each rewritten only by its owner |
+
+**No gate and no lock.** It is a written rule; a claim reaches another clone only once committed and merged.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
