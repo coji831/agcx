@@ -1,0 +1,143 @@
+{
+  "kinds": {
+    "owned": "written by install; an upgrade replaces it when the host has not edited it",
+    "shared": "the host's file; only the marked block or the listed lines are the pattern's",
+    "seed": "written once when absent, then the host's; an upgrade never writes it",
+    "skip": "never installed; src only"
+  },
+  "owned": [
+    {
+      "src": "skeleton/scripts/contextctl.py",
+      "dest": "scripts/contextctl.py"
+    },
+    {
+      "src": "skeleton/context/README.md",
+      "dest": "context/README.md"
+    },
+    {
+      "src": "port/skill/context-audit/SKILL.md",
+      "dest": "{skills}/context-audit/SKILL.md"
+    },
+    {
+      "src": "port/skill/context-tree/SKILL.md",
+      "dest": "{skills}/context-tree/SKILL.md"
+    },
+    {
+      "src": "port/skill/context-wrap/SKILL.md",
+      "dest": "{skills}/context-wrap/SKILL.md"
+    },
+    {
+      "src": "port/skill-stub/context-audit/SKILL.md",
+      "dest": "{other_skills}/context-audit/SKILL.md"
+    },
+    {
+      "src": "port/skill-stub/context-tree/SKILL.md",
+      "dest": "{other_skills}/context-tree/SKILL.md"
+    },
+    {
+      "src": "port/skill-stub/context-wrap/SKILL.md",
+      "dest": "{other_skills}/context-wrap/SKILL.md"
+    },
+    {
+      "src": "port/hooks/memory_hooks.py",
+      "dest": "scripts/memory_hooks.py",
+      "option": "hooks"
+    },
+    {
+      "src": "port/AGENTS-stub.md",
+      "dest": "AGENTS.md",
+      "option": "agents-stub"
+    }
+  ],
+  "shared": [
+    {
+      "src": "skeleton/AGENTS.md",
+      "dest": "{entry_file}"
+    },
+    {
+      "src": "skeleton/.claude/rules/context.md",
+      "dest": ".claude/rules/context.md",
+      "harness": "claude",
+      "fill": "port/blocks/context-rules.md"
+    },
+    {
+      "src": "skeleton/.github/instructions/context.instructions.md",
+      "dest": ".github/instructions/context.instructions.md",
+      "harness": "copilot",
+      "fill": "port/blocks/context-rules.md"
+    },
+    {
+      "src": "skeleton/.cursor/rules/context.mdc",
+      "dest": ".cursor/rules/context.mdc",
+      "harness": "cursor",
+      "fill": "port/blocks/context-rules.md"
+    },
+    {
+      "src": "skeleton/.gitignore",
+      "dest": ".gitignore"
+    }
+  ],
+  "seed": [
+    {
+      "src": "skeleton/context.config.json",
+      "dest": "context.config.json"
+    },
+    {
+      "src": "skeleton/context/MEMORY.md",
+      "dest": "context/MEMORY.md"
+    },
+    {
+      "src": "skeleton/context/MUST-KNOW.md",
+      "dest": "context/MUST-KNOW.md"
+    },
+    {
+      "src": "skeleton/context/topics/INDEX.md",
+      "dest": "context/topics/INDEX.md"
+    },
+    {
+      "src": "port/hooks/claude-settings.json",
+      "dest": ".claude/settings.json",
+      "harness": "claude",
+      "option": "hooks"
+    },
+    {
+      "src": "port/hooks/copilot-vscode-hooks.json",
+      "dest": ".github/hooks/context.json",
+      "harness": "copilot",
+      "option": "hooks"
+    },
+    {
+      "src": "port/hooks/pre-commit.sh",
+      "dest": ".git/hooks/pre-commit",
+      "option": "pre-commit"
+    },
+    {
+      "src": "port/hooks/pre-commit.ps1",
+      "dest": ".git/hooks/pre-commit.ps1",
+      "option": "pre-commit"
+    },
+    {
+      "src": "port/hooks/ci.yml",
+      "dest": ".github/workflows/context.yml",
+      "option": "ci"
+    }
+  ],
+  "skip": [
+    {
+      "src": "skeleton/context/topics/widget/",
+      "why": "the worked example; a host starts with its own topic"
+    },
+    {
+      "src": "port/README.md",
+      "why": "describes the folder"
+    },
+    {
+      "src": "port/hooks/README.md",
+      "why": "the policy a person reads before choosing hooks"
+    },
+    {
+      "src": "port/blocks/",
+      "why": "source text filled into other files"
+    }
+  ]
+}

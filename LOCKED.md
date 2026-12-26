@@ -138,6 +138,16 @@ must remove that line; a host listing the Windsurf path in `shells` keeps its ow
 `context/`, `context.config.json` and `scripts/contextctl.py` keep their names, so no host changes. Entries
 above this one keep the old name.
 
+## the file list is data
+
+| Was | Is |
+| --- | --- |
+| what install copies where was written only in prose | `files.json` lists every shipped file with its destination and kind |
+| a host's copy of the runner could not say which release it was | `__version__` and `--version` |
+
+**Kinds:** owned, shared, seed, skip. A test fails when the list, the tree and `VERSION` disagree. `MANIFEST.md`
+stays the explanation; the list is what a program reads.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
