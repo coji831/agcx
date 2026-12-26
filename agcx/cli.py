@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import os
 import subprocess
 import sys
 from datetime import date
@@ -44,13 +45,54 @@ class Plan:
         self.writes[dest] = value
         self.notes.append(f"  {verb:<8} {dest}")
 
-    def apply(self) -> None:
-        for dest, value in self.writes.items():
+    def blocked(self) -> list[str]:
+        """Destinations that cannot be written, found before anything is."""
+        found = []
+        for dest in self.writes:
             path = self.repo / dest
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(value, encoding="utf-8", newline="\n")
-            if value.startswith("#!"):
-                path.chmod(0o755)
+            above = next((p for p in path.parents if p.exists()), self.repo)
+            if path.is_dir():
+                found.append(f"{dest} is a folder")
+            elif not above.is_dir():
+                found.append(f"{above.relative_to(self.repo).as_posix()} is a file, so {dest} cannot be made")
+            elif path.is_file() and not os.access(path, os.W_OK):
+                found.append(f"{dest} is read-only")
+        return found
+
+    def apply(self) -> None:
+        """Write everything or nothing; a file that already uses CRLF keeps it."""
+        blocked = self.blocked()
+        if blocked:
+            raise Stop("nothing written: " + "; ".join(blocked))
+        before: dict[Path, bytes | None] = {}
+        made: list[Path] = []
+        try:
+            for dest, value in self.writes.items():
+                path = self.repo / dest
+                old = path.read_bytes() if path.is_file() else None
+                for folder in reversed([p for p in path.parents if not p.exists()]):
+                    folder.mkdir()
+                    made.append(folder)
+                before[path] = old
+                crlf = old is not None and old.count(b"\r\n") * 2 > old.count(b"\n")
+                path.write_text(value, encoding="utf-8", newline="\r\n" if crlf else "\n")
+                if value.startswith("#!"):
+                    path.chmod(0o755)
+        except OSError as error:
+            for path, old in before.items():
+                try:
+                    if old is None:
+                        path.unlink(missing_ok=True)
+                    else:
+                        path.write_bytes(old)
+                except OSError:
+                    pass
+            for folder in reversed(made):
+                try:
+                    folder.rmdir()
+                except OSError:
+                    pass
+            raise Stop(f"nothing written: {error}") from error
 
 
 def detect(repo: Path) -> list[str]:
@@ -124,6 +166,9 @@ def plan_init(repo: Path, harnesses: list[str], options: set[str]) -> Plan:
                 plan.write(dest, body, "create")
                 plan.hashes[dest] = digest(body)
             elif digest(have) != digest(body):
+                if dest.startswith("scripts/"):
+                    raise Stop(f"{dest} already exists and is not this release's, so the tree would run it. "
+                               "Nothing written; move it aside, or follow ADOPT.md.")
                 plan.notes.append(f"  keep     {dest} (yours differs; not overwritten)")
 
     block = entry_block(source("skeleton/AGENTS.md"))
@@ -241,7 +286,9 @@ def plan_upgrade(repo: Path, force: bool) -> tuple[Plan, list[str], set[str]]:
 
     target = config.get("port_target")
     parts = split_shell(plan.read(target) or "") if target else None
-    if parts is None:
+    if not target and config.get("shells") == []:
+        pass  # this host keeps no rule shell, and says so
+    elif parts is None:
         plan.notes.append("  missing  a filled rule shell at `port_target`; fill it by hand (ADOPT.md step 6)")
     else:
         rules = source("port/blocks/context-rules.md")
@@ -258,10 +305,12 @@ def plan_upgrade(repo: Path, force: bool) -> tuple[Plan, list[str], set[str]]:
     return plan, harnesses, options
 
 
-def finish(plan: Plan, harnesses: list[str], options: set[str]) -> None:
-    plan.apply()
+def finish(plan: Plan, harnesses: list[str], options: set[str]) -> int:
     record = {"version": version(), "harnesses": harnesses, "options": sorted(options), "hashes": plan.hashes}
-    (plan.repo / RECORD).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    changed = len(plan.writes)
+    plan.writes[RECORD] = json.dumps(record, indent=2, sort_keys=True) + "\n"
+    plan.apply()
+    return changed
 
 
 def ask(question: str, default: str) -> str:
@@ -330,8 +379,12 @@ def main(argv: list[str] | None = None) -> int:
         hint = "--apply" if args.command == "upgrade" else "the same command without --dry-run"
         print(f"nothing written; run {hint} to write {len(plan.writes)} files")
         return 0
-    finish(plan, harnesses, options)
-    print(f"agcx {version()}: {len(plan.writes)} files written, {plan.edited} left alone")
+    try:
+        changed = finish(plan, harnesses, options)
+    except Stop as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    print(f"agcx {version()}: {changed} files written, {plan.edited} left alone")
     check = subprocess.run([sys.executable, "scripts/contextctl.py", "check", "--only", "installed"],
                            cwd=repo, capture_output=True, text=True)
     print(check.stdout.strip())

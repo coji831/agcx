@@ -185,6 +185,16 @@ are gone. The project is `agcx`; `context/`, `context.config.json` and `scripts/
 **New:** `uvx --from git+<repo>@v2.0.0 agcx init | upgrade | check-update | mcp`. A host with a tree upgrades with
 `agcx upgrade`, then `agcx upgrade --apply`; delete any call to `brief` first.
 
+## 2.0.1 - five defects from an audit
+
+- `note` accepts only a folder directly under `topics_dir`; a parent path wrote outside the tree.
+- `init`, `upgrade` and `note` keep a file's CRLF line endings.
+- `init` stops, writing nothing, when the host already has its own script where the tree's would go.
+- A destination that cannot be written stops `init` and `upgrade` with one line and no half tree.
+- `upgrade` no longer reports a missing rule shell to a host that declares none.
+
+To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
