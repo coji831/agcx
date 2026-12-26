@@ -36,11 +36,10 @@ not overridden here by assumption.
 | 2 | **copilot** | `.github/instructions/`; `.github/skills/` **verified 2026-11-08** (observed) | 2026-11-08 |
 | 3 | **codex** | skill root **unverified**; hooks verified | 2026-11-07 (partial) |
 | 4 | **cursor** | `.cursor/rules/`, `.cursor/hooks.json`; no skill mechanism | 2026-11-07 |
-| 5 | **windsurf** | nothing verified | - |
 
-**A harness at rank 3-5 gets no skill**, not a guessed path. The entry block already carries the read order
+**A harness at rank 3-4 gets no skill**, not a guessed path. The entry block already carries the read order
 and the stop point; the skill only adds the multi-root rule and the open conditions. Skipping it is a
-downgrade; inventing `.windsurf/skills/` would be a break.
+downgrade; inventing `.cursor/skills/` would be a break.
 
 **`unverified` is a queue, not a decision.** A fact-check round will confirm each marked path later,
 alongside the rest of the format. Until it does, the marker stays and its rule applies: rank still orders
@@ -49,8 +48,8 @@ the marker at its use site - this table is the todo list.
 
 ### Verifying the two common harnesses - plan, 2026-11-08
 
-**Scope: Claude Code and Copilot in VS Code, the two the owner runs.** Windsurf and Codex stay queued: one has
-no confirmable documentation, the other needs no folder of its own here. Four claims are outstanding across the
+**Scope: Claude Code and Copilot in VS Code, the two the owner runs.** Codex stays queued: it needs
+no folder of its own here. Four claims are outstanding across the
 two, and each is checked by **observation in a real session, never by reading a changelog** - the test is what
 the harness loads, not what its docs say it loads.
 
@@ -81,16 +80,16 @@ The tree needs four things from a harness: something **always loaded**, somethin
 not re-paid on every edit, a **procedure** that costs nothing until it matches, and a **machine check**.
 What each vendor calls them, verified 2026-11-07; a blank is "not documented here", not "does not exist".
 
-| Job | Copilot | Claude Code | Cursor | Codex | Windsurf |
-| --- | --- | --- | --- | --- | --- |
-| **always loaded** | `AGENTS.md`, `.github/copilot-instructions.md` | `CLAUDE.md` *or* `AGENTS.md`; plus auto memory | `AGENTS.md`, or an always-apply `.mdc` | `AGENTS.md` root -> cwd, 32 KiB cap; `~/.codex/AGENTS.md` global | unverified | <!-- leaks:ok -->
-| **scoped at write time** | `*.instructions.md` + `applyTo` glob | `.claude/rules/` + `paths:` globs | `.mdc` + `globs` / `description` | **directory placement** - `context/AGENTS.md`, which this tree declines to ship | unverified |
-| **procedure on demand** | `.github/skills/<n>/SKILL.md` | `.claude/skills/<n>/SKILL.md`; `.claude/commands/` merged in | none documented as a skill; a `description`-only rule is nearest | `<n>/SKILL.md` - metadata visible, body on use | unverified |
-| **manual invoke** | the skill's name | `/skill-name` | `@rule-name` | skill by name; custom prompts | unverified |
-| **check, no block** | `postToolUse`, `agentStop` | `Stop` (+ `--warn`) | `stop`, `afterAgentResponse` | `Stop`; `notify` | unverified |
-| **check, blocking** | `preToolUse` | `PreToolUse` - the only real veto | `preToolUse`, `beforeShellExecution`, `beforeReadFile` | `PreToolUse`, `PermissionRequest` | unverified |
-| **hook file** | harness hook JSON (preview) | `.claude/settings.json` -> `hooks` | `hooks.json`, project or user level | `.codex/hooks.json`, or `[hooks]` in `config.toml` | unverified |
-| **event names** | `sessionStart`, `postToolUse`, `agentStop` | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` | `sessionStart`, `beforeSubmitPrompt`, `preToolUse`, `beforeReadFile`, `afterFileEdit`, `stop` | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PreCompact`, `Stop`, `SessionEnd` | unverified |
+| Job | Copilot | Claude Code | Cursor | Codex |
+| --- | --- | --- | --- | --- |
+| **always loaded** | `AGENTS.md`, `.github/copilot-instructions.md` | `CLAUDE.md` *or* `AGENTS.md`; plus auto memory | `AGENTS.md`, or an always-apply `.mdc` | `AGENTS.md` root -> cwd, 32 KiB cap; `~/.codex/AGENTS.md` global | <!-- leaks:ok -->
+| **scoped at write time** | `*.instructions.md` + `applyTo` glob | `.claude/rules/` + `paths:` globs | `.mdc` + `globs` / `description` | **directory placement** - `context/AGENTS.md`, which this tree declines to ship |
+| **procedure on demand** | `.github/skills/<n>/SKILL.md` | `.claude/skills/<n>/SKILL.md`; `.claude/commands/` merged in | none documented as a skill; a `description`-only rule is nearest | `<n>/SKILL.md` - metadata visible, body on use |
+| **manual invoke** | the skill's name | `/skill-name` | `@rule-name` | skill by name; custom prompts |
+| **check, no block** | `postToolUse`, `agentStop` | `Stop` (+ `--warn`) | `stop`, `afterAgentResponse` | `Stop`; `notify` |
+| **check, blocking** | `preToolUse` | `PreToolUse` - the only real veto | `preToolUse`, `beforeShellExecution`, `beforeReadFile` | `PreToolUse`, `PermissionRequest` |
+| **hook file** | harness hook JSON (preview) | `.claude/settings.json` -> `hooks` | `hooks.json`, project or user level | `.codex/hooks.json`, or `[hooks]` in `config.toml` |
+| **event names** | `sessionStart`, `postToolUse`, `agentStop` | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` | `sessionStart`, `beforeSubmitPrompt`, `preToolUse`, `beforeReadFile`, `afterFileEdit`, `stop` | `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PreCompact`, `Stop`, `SessionEnd` |
 
 **Three things the comparison settles:**
 

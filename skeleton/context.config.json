@@ -10,8 +10,7 @@
   "shells": [
     ".github/instructions/context.instructions.md",
     ".claude/rules/context.md",
-    ".cursor/rules/context.mdc",
-    ".windsurf/rules/context.md"
+    ".cursor/rules/context.mdc"
   ],
   "port_target": null,
   "accepted_absent": [],

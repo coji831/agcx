@@ -60,7 +60,6 @@ skeleton/                     the shells a host fills
   .github/          Copilot - instructions/ shell
   .claude/          Claude Code - rules/ shell
   .cursor/          Cursor - rules/ shell
-  .windsurf/        Windsurf - rules/ shell (path unverified)
 
 port/                         the shared text, and what cannot be a shell
   blocks/           context-rules.md · hook-commands.md - the text, once
@@ -141,7 +140,7 @@ release this was taken from.
 ## 5. Adopting this tree
 
 Copy `skeleton/AGENTS.md`, `skeleton/context/`, `skeleton/scripts/` and `skeleton/context.config.json` to your
-repo root, then the dot-folders for the harnesses you run (`.github/`, `.claude/`, `.cursor/`, `.windsurf/`) and
+repo root, then the dot-folders for the harnesses you run (`.github/`, `.claude/`, `.cursor/`) and
 `port/skill/` if that harness reads `SKILL.md`. Fill the rule shells (MANIFEST step 4) and the copy is a host
 tree; then delete `context/topics/widget/` and its row in `context/topics/INDEX.md`. **Nothing in that copy is
 a workflow or a required check**: your CI is untouched, and wiring `port/hooks/ci.yml` - or requiring it - is

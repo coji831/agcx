@@ -152,7 +152,7 @@ zero files has silently passed. Three obligations, and they bind the tool:
    `ok register 0 rows and folders - nothing here yet` is a fresh install or a drained topic and prints its
    count. Failing both made an install report four blocking findings before its first topic.
 3. **A gate pinned for a shape the repo does not carry fails on the absent path**, never on silence:
-   `FAIL installed .windsurf/rules/context.md: named in shells, absent`. A host without that harness removes
+   `FAIL installed .cursor/rules/context.mdc: named in shells, absent`. A host without that harness removes
    the path from `shells`, or lists the gate in `checks_disabled`, and the summary echoes `disabled: ported`
    so a silenced gate is never invisible. `--warn` prints the same findings and exits 0; it does not turn a
    zero into a pass.

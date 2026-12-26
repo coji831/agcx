@@ -1402,17 +1402,6 @@ def select(cfg: dict, args) -> tuple[list[str], list[str]]:
     return [name for name in chosen if name not in disabled], disabled
 
 
-def command_brief() -> int:
-    """`brief` is a stub: the shape a hook needs, with no renderer behind it."""
-    print("brief: not implemented yet - this release ships the gates only, so no digest was written "
-          "and none was compared.", file=sys.stderr)
-    print("The command exists so a session-start hook has something real to call; until a renderer "
-          "exists the register is the copy.", file=sys.stderr)
-    print("Exit 0 is deliberate: a hook that failed here would block the session it is starting. "
-          "`--check` is accepted and changes nothing.", file=sys.stderr)
-    return 0
-
-
 def command_note(root: Path, args: argparse.Namespace) -> int:
     """Append one journey entry to one topic's JOURNEY.md - the only command that writes."""
     try:
@@ -1503,8 +1492,8 @@ def findings_at(root: Path, ref: str, cfg: dict, names: list[str], extras: list)
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contextctl",
                                      description="Run the gates in GATES.md over an agent-context tree.")
-    parser.add_argument("command", nargs="?", default="check", choices=["check", "brief", "note"],
-                        help="check (default) runs the gates; brief is a stub; note appends a journey entry")
+    parser.add_argument("command", nargs="?", default="check", choices=["check", "note"],
+                        help="check (default) runs the gates; note appends a journey entry")
     parser.add_argument("--all", action="store_true", help="run the opt-in gates too")
     parser.add_argument("--only", action="append", metavar="GATE", help="run only this gate (repeatable)")
     parser.add_argument("--skip", action="append", metavar="GATE", help="leave this gate out (repeatable)")
@@ -1514,8 +1503,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=None, help="tree root (default: current directory)")
     parser.add_argument("--config", default=None, help="path to context.config.json")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
-    parser.add_argument("--check", action="store_true",
-                        help="with brief: compare instead of writing (accepted; brief is a stub)")
     parser.add_argument("--topic", help="with note: the topic folder under topics_dir")
     parser.add_argument("--did", help="with note: one sentence on what happened this turn")
     parser.add_argument("--produced", action="append", metavar="ID",
@@ -1525,9 +1512,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--refs", action="append", metavar="PATH",
                         help="with note: a reference (repeatable)")
     args = parser.parse_args(argv)
-
-    if args.command == "brief":
-        return command_brief()
 
     root = Path(args.root).resolve() if args.root else Path.cwd().resolve()
     if args.command == "note":

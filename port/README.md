@@ -14,7 +14,7 @@
 | Block | Fills | Extent |
 | --- | --- | --- |
 | `context-rules.md` | the body of the port target's rule file | the routing table + the two timing rules. `context/README.md` is named as authority in its header |
-| `hook-commands.md` | the `command` strings in a harness hook config | the four intents as one-line commands, and which of them block |
+| `hook-commands.md` | the `command` strings in a harness hook config | the three intents as one-line commands, and which of them block |
 
 Each block opens with `<!-- block: <name> -->` and `<!-- authority: <path> -->`. The second is the answer to
 "these two disagree" - the block is a *summary*, and the authority wins.
@@ -31,9 +31,7 @@ Each block opens with `<!-- block: <name> -->` and `<!-- authority: <path> -->`.
 | `hooks/memory_hooks.py` | `scripts/memory_hooks.py` | **executable.** The handler both wiring files call; opt-in like every hook |
 | `hooks/claude-settings.json` | `.claude/settings.json` | **executable.** Wires session start, the after-edit check and the load log |
 | `hooks/copilot-vscode-hooks.json` | `.github/hooks/` (preview; not observed) | **executable.** Not observed in a real session; a file in `skeleton/` would be trusted and then not load |
-| `hooks/cursor-hooks.json` | `.cursor/hooks.json` | **executable** - a host that wants no checks should not have one that runs them |
-| `hooks/codex-hooks.json` | `.codex/hooks.json` | **executable**, and needs a human to trust it before it runs |
-| `hooks/README.md` | nowhere | the policy behind the four intents; read by a human choosing a level |
+| `hooks/README.md` | nowhere | the policy behind the three intents; read by a human choosing a level |
 
 ## The test
 

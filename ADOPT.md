@@ -19,7 +19,7 @@
 | Which harnesses run here, and which is primary? | that decides every path below, and the highest-ranked one owns the rule body |
 | Should this block, or only report? | a repo in month one wants reports; a settled repo can block. **`report` obliges a second answer: what act pays the backlog down** - see the note below |
 
-Rank order is Claude, then Copilot, then Cursor, then Windsurf (Codex needs no shell) - [`MANIFEST.md`](MANIFEST.md) § *The rank*.
+Rank order is Claude, then Copilot, then Cursor (Codex needs no shell) - [`MANIFEST.md`](MANIFEST.md) § *The rank*.
 
 If you cannot ask, adopt in the **softest** shape, say so in one line, and leave the decision written
 down for the human to harden.
@@ -47,7 +47,7 @@ invoked. The config already points at the host's own `context/` and names the fo
 so `check --only installed` fails until step 6 fills them - that failure is the install check, not a fault.
 Copy neither, and the tree is memory with no gates; say so once rather than leaving it to be discovered.
 
-The harness dot-folders are **not** in this copy: which of `.github/`, `.claude/`, `.cursor/`, `.windsurf/`
+The harness dot-folders are **not** in this copy: which of `.github/`, `.claude/`, `.cursor/`
 exists is decided in step 6, because copying four folders into a repo that runs one is a named failure.
 
 ## Step 3 - the example topic, both halves at once
@@ -108,7 +108,7 @@ rather than waiting for the diff to be read.
 ## Step 6 - copy the shells, then fill every marker
 
 **Copy the shells** for the harnesses you actually run: `.github/` (Copilot), `.claude/` (Claude), `.cursor/`
-(Cursor), `.windsurf/` (Windsurf - **verify first**, its path is unconfirmed). Never copy one for a harness
+(Cursor). Never copy one for a harness
 that is absent: a rule for an absent harness is cost with no reader.
 
 **Then trim `shells` in `context.config.json` to what you copied - this is not optional.** The shipped config
@@ -241,7 +241,7 @@ has:
 
 | Host key | What it becomes |
 | --- | --- |
-| `briefing` | **dropped.** This tree ships no renderer and no key may create a briefing; `brief` is a stub that writes nothing. Keep the host's own generator and its file if it has one, but no gate can require it. |
+| `briefing` | **dropped.** This tree ships no renderer and no key may create a briefing. Keep the host's own generator and its file if it has one, but no gate can require it. |
 | `inbox` | **dropped.** Nothing routes to it and no command may create it. |
 | `budget` | **dropped.** There is no document-length budget; per-document caps are `artefacts` entries. |
 | `journey` | **dropped.** `JOURNEY.md` has no shape gate, and the producer contract lived in a `note` command this tool does not ship. |

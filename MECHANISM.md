@@ -140,8 +140,7 @@ disabled on day two, and the tree is workable by hand today.
 | settle which tree owns a path | `contextctl resolve --where` | no |
 
 **`check` and `note` exist** - `check` with `--warn`, `--all`, `--only` and `--skip`, `note` appends one
-entry to one topic's `JOURNEY.md` and touches nothing else; `brief` is a stub that writes nothing and
-`resolve` is not written, and a hook that names `resolve` fails loudly on its first run, which is correct.
+entry to one topic's `JOURNEY.md` and touches nothing else; `resolve` is not written, and a hook that names `resolve` fails loudly on its first run, which is correct.
 `GATES.md` is the set `check` runs. **`check` moves no file** - draining a topic, trimming a leaf and
 retiring a family are judgements it will not make.
 

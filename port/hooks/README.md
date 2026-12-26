@@ -5,21 +5,17 @@
 > harness, so the *shared* part is the intent and the scripts, and the *per-harness* part is the wiring -
 > `copilot-vscode-hooks.json` in this folder for a Copilot-shaped host, and nothing else here assumes one.
 >
-> **Every command below calls `scripts/contextctl.py`. `check` runs the gates; `brief` is a stub.**
-> A stub is the honest shape: it prints that no renderer exists and exits `0`, so a hook wired from these
-> examples runs rather than dying on an unknown subcommand. Read the digest row as the intent it names, not
-> as a renderer you have.
+> **Every command below calls `scripts/contextctl.py`.**
 
 ## The portable part is the intent, not the event
 
-Decide *what* you want before *where*: these four are harness-independent and survive a change of editor.
+Decide *what* you want before *where*: these three are harness-independent and survive a change of editor.
 
 | Intent | Runs | Call | Blocks? |
 | --- | --- | --- | --- |
 | **remind** | session end, or as a pre-commit note | `check --all --warn` | no - every finding prints, exit 0 |
 | **gate the commit** | pre-commit | `check` | yes |
 | **gate the merge** | CI | `check --all` | yes |
-| **keep the digest current** | session start | `brief`, then `brief --check` | no |
 
 `--warn` exists because a gate that behaves the same whether it is advisory or blocking is a gate someone
 disables: the soft version is a one-word change at the call site, not a second script.
