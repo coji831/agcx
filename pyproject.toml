@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agcx"
+dynamic = ["version"]
+description = "A memory tree for an agent, as a folder: install it, upgrade it, and check it."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+agcx = "agcx.cli:main"
+
+[tool.hatch.version]
+path = "VERSION"
+pattern = "(?P<version>\\d+\\.\\d+\\.\\d+)"
+
+[tool.hatch.build.targets.wheel]
+packages = ["agcx"]
+
+# The files an install writes travel beside the code; a checkout reads them from the repo root.
+[tool.hatch.build.targets.wheel.force-include]
+"skeleton" = "agcx/data/skeleton"
+"port" = "agcx/data/port"
+"files.json" = "agcx/data/files.json"
+"known.json" = "agcx/data/known.json"
+"VERSION" = "agcx/data/VERSION"

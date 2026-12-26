@@ -55,6 +55,13 @@ class FileList(unittest.TestCase):
         out = subprocess.run([sys.executable, str(RUNNER), "--version"], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.stdout.strip(), f"contextctl {version}", out.stderr)
 
+    def test_the_documented_install_lines_pin_this_release(self) -> None:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        for name in ("README.md", "ADOPT.md"):
+            pins = re.findall(r"coji831/agcx@v([\d.]+)", (ROOT / name).read_text(encoding="utf-8"))
+            self.assertTrue(pins, name)
+            self.assertEqual(set(pins), {version}, name)
+
 
 if __name__ == "__main__":
     unittest.main()

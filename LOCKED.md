@@ -175,6 +175,16 @@ MCP `status` and `check` tools answered.
 
 **Not seen:** `InstructionsLoaded` logging, `context-audit`, any Copilot wiring, and `ADOPT.md` followed by hand.
 
+## 2.0.0 - agcx, installable
+
+The sections from *what nothing had run is cut* to *what a live session showed*, above, plus a package.
+
+**Breaking:** `contextctl brief` and `check`'s flag for it, the Windsurf shell and the Cursor and Codex hook samples
+are gone. The project is `agcx`; `context/`, `context.config.json` and `scripts/contextctl.py` keep their names.
+
+**New:** `uvx --from git+<repo>@v2.0.0 agcx init | upgrade | check-update | mcp`. A host with a tree upgrades with
+`agcx upgrade`, then `agcx upgrade --apply`; delete any call to `brief` first.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
