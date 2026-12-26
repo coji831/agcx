@@ -34,7 +34,7 @@
   },
   "root_artefacts": {
     "MEMORY.md": {
-      "max_lines": 150
+      "max_lines": 150, "max_entry_chars": 640
     },
     "MUST-KNOW.md": {
       "max_rules": 10,

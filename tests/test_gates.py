@@ -567,6 +567,13 @@ class Caps(Base):
                           "artefacts": {"HANDOFF.md": {"max_lines": 3}}})
         self.assert_fails_with("lines, max 3", "check")
 
+    def test_a_memory_entry_is_bounded_where_the_host_asks(self) -> None:
+        self.tree.append("context/MEMORY.md", "- " + "x" * 700 + "\n")
+        self.assert_passes("check", "--only", "caps")
+        self.tree.config({"shells": [".claude/rules/context.md"],
+                          "root_artefacts": {"MEMORY.md": {"max_lines": 150, "max_entry_chars": 640}}})
+        self.assert_fails_with("entry is 702 characters, max 640", "check", "--only", "caps")
+
     def test_fan_out_past_ten(self) -> None:
         rows = "".join("| `L-00%02d` | `L-00%02d-x.md` | brief %d |\n" % (i, i, i) for i in range(2, 13))
         self.tree.append("context/topics/widget/README.md", rows)

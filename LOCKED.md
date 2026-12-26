@@ -89,6 +89,15 @@ git already dates a leaf. **No new gate.**
 **No baseline file:** it goes stale and becomes a second backlog. **SARIF deferred:** `--json` already exists and
 nothing consumes a second format.
 
+## a line cap did not bound size
+
+| Was | Is |
+| --- | --- |
+| `MEMORY.md` capped by lines only, so an entry grew sideways without limit | `max_entry_chars`, set to 640 in the shipped config |
+
+**No default in the runner:** a host that restates its own spec sees nothing new until it adds the key. No total
+byte budget and no generated briefing; those rulings stand.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

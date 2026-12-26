@@ -810,6 +810,13 @@ def gate_caps(ctx: Ctx) -> Result:
         if budget and len(lines) > budget:
             findings.append(Finding(gate, ctx.rel(path), None,
                                     f"{len(lines)} lines, max {budget}; {spec.get('over', 'trim it')}"))
+        longest = spec.get("max_entry_chars")
+        if longest:
+            for number, line in enumerate(lines, 1):
+                if line.startswith("- ") and len(line) > longest:
+                    findings.append(Finding(gate, ctx.rel(path), number,
+                                            f"entry is {len(line)} characters, max {longest}; "
+                                            "move the detail to a leaf and keep the pointer"))
         budget = spec.get("max_rules")
         if budget:
             blocks = rule_blocks(lines)
