@@ -567,6 +567,13 @@ class Caps(Base):
                           "artefacts": {"HANDOFF.md": {"max_lines": 3}}})
         self.assert_fails_with("lines, max 3", "check")
 
+    def test_a_memory_entry_is_bounded_where_the_host_asks(self) -> None:
+        self.tree.append("context/MEMORY.md", "- " + "x" * 700 + "\n")
+        self.assert_passes("check", "--only", "caps")
+        self.tree.config({"shells": [".claude/rules/context.md"],
+                          "root_artefacts": {"MEMORY.md": {"max_lines": 150, "max_entry_chars": 640}}})
+        self.assert_fails_with("entry is 702 characters, max 640", "check", "--only", "caps")
+
     def test_fan_out_past_ten(self) -> None:
         rows = "".join("| `L-00%02d` | `L-00%02d-x.md` | brief %d |\n" % (i, i, i) for i in range(2, 13))
         self.tree.append("context/topics/widget/README.md", rows)
@@ -948,6 +955,76 @@ class Verified(Base):
         self.tree.write("context/topics/INDEX.md", index)
         self.tree.git()
         self.assert_fails_with("days behind L-0001", "check", "--only", "verified")
+
+
+class Freshness(Base):
+    def leaf(self, extra: str) -> None:
+        name = "context/topics/widget/L-0001-widget.md"
+        self.tree.write("src/rate.py", "RATE = 42\n")
+        self.tree.write(name, self.tree.read(name).replace("brief:", extra + "\nbrief:", 1))
+        self.tree.git()
+
+    def digest(self) -> str:
+        return hashlib.sha1(b"blob 10\0RATE = 42\n").hexdigest()[:10]
+
+    def check(self, expected: str) -> None:
+        self.assert_fails_with(expected, "check", "--only", "verified")
+
+    def test_unchanged_evidence_and_a_future_day_pass(self) -> None:
+        self.leaf(f"evidence: src/rate.py@{self.digest()}\nexpires: 2999-01-01")
+        self.assert_passes("check", "--only", "verified")
+
+    def test_changed_evidence_is_named(self) -> None:
+        self.leaf(f"evidence: src/rate.py@{self.digest()}")
+        self.tree.write("src/rate.py", "RATE = 43\n")
+        self.check('evidence "src/rate.py" changed since it was read')
+
+    def test_missing_evidence_is_named(self) -> None:
+        self.leaf("evidence: src/gone.py@0123456789")
+        self.check('evidence "src/gone.py" is gone')
+
+    def test_evidence_outside_the_tree_is_refused(self) -> None:
+        self.leaf("evidence: ../other.py@0123456789")
+        self.check("is outside this tree")
+
+    def test_evidence_without_a_hash_is_refused(self) -> None:
+        self.leaf("evidence: src/rate.py")
+        self.check("is not <path>@<hash>")
+
+    def test_a_past_day_is_named(self) -> None:
+        self.leaf("expires: 2020-01-01")
+        self.check("expired 2020-01-01")
+
+    def test_a_malformed_day_is_named(self) -> None:
+        self.leaf("expires: soon")
+        self.check("is not a YYYY-MM-DD date")
+
+    def test_a_superseded_leaf_is_skipped(self) -> None:
+        self.leaf("status: superseded\nsuperseded_by: L-0001\nexpires: 2020-01-01")
+        self.assert_passes("check", "--only", "verified")
+
+
+class Baseline(Base):
+    HANDOFF = "context/topics/widget/HANDOFF.md"
+
+    def test_an_old_finding_is_hidden_and_a_new_advisory_one_blocks(self) -> None:
+        self.tree.write(self.HANDOFF, "# no next step\n")
+        self.tree.git()
+        code, out = self.tree.run("check", "--only", "shape", "--base", "HEAD")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 already at HEAD", out)
+        config = json.loads(self.tree.read("context.config.json"))
+        config["checks_advisory"] = ["shape"]
+        (self.tree.root / "context.config.json").write_text(json.dumps(config), encoding="utf-8")
+        self.tree.write("context/topics/widget/L-0002-bare.md", "no frontmatter\n")
+        out = self.assert_fails_with("L-0002-bare.md", "check", "--only", "shape", "--base", "HEAD")
+        self.assertNotIn('no "## Now"', out)
+
+    def test_an_unknown_ref_is_an_error(self) -> None:
+        self.tree.git()
+        code, out = self.tree.run("check", "--base", "no-such-ref")
+        self.assertEqual(code, 2, out)
+        self.assertIn("is not a commit", out)
 
 
 class VerifiedHistory(Base):

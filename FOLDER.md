@@ -63,11 +63,14 @@ drift).
 - `blocks/hook-commands.md` - **the shared hook text**: the four intents as one-line commands and which block; changes when the tooling does.
 - `skill/context-tree/SKILL.md` - the read order, the stop point, which tree applies - and nothing else; only its `description` is always paid, the body loads on match; **the canonical copy**, installed into the port target's skill directory.
 - `skill/context-audit/SKILL.md` - the on-demand audit: contradictions, dead references, freshness, a sampled truth pass, and a report; only its `description` is always paid, the body loads on audit; **the canonical copy**, installed with the port target's skills.
+- `skill/context-wrap/SKILL.md` - the wrap-up write order: facts, plan claims, handoff, journal, register; run only when the user asks; **the canonical copy**.
 - `skill-stub/<skill>/SKILL.md` - the pointer a non-canonical harness gets for each skill when it reads its own skill directory: same frontmatter so it still loads, then the canonical path and a stop-if-missing rule; here because it exists only when a host runs two skill-reading harnesses.
 - `AGENTS-stub.md` - the pointer at `CLAUDE.md` for a harness that reads `AGENTS.md` while `CLAUDE.md` is canonical; here because Claude reads one **instead of** the other, never both.
 - `hooks/README.md` - the four hook **intents** and what each level costs; read when choosing enforcement; stable.
 - `hooks/pre-commit.sh`, `pre-commit.ps1`, `ci.yml` - the intents as shapes to adapt: gate the commit, gate the merge; **never installed by default**, and a host's existing CI is never added to or merged into; change only when the tooling does.
-- `hooks/copilot-vscode-hooks.json` - the Copilot hook intent, here because **no repository-level hook path could be verified**; a guess inside `skeleton/` would be trusted and then not load.
+- `hooks/memory_hooks.py` - the example handler: session-start `## Now`, the after-edit check and the load log.
+- `hooks/claude-settings.json` - its Claude Code wiring.
+- `hooks/copilot-vscode-hooks.json` - its Copilot wiring, here because **no real session has run it**; a guess inside `skeleton/` would be trusted and then not load.
 - `hooks/cursor-hooks.json` - `sessionStart` / `stop` for Cursor; event names verified, payload schema not; here because it **executes**.
 - `hooks/codex-hooks.json` - `SessionStart` / `Stop` for Codex; event names verified, object shape not; here because it **executes**, and a non-managed hook needs a human to trust it first.
 

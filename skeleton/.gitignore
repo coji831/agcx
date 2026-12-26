@@ -7,3 +7,5 @@ __pycache__/
 # The names a host must not leak. Never committed: the list is itself the leak it prevents. `leaks` reads
 # it when it exists and prints `0 deny terms` when it does not.
 .leaks-deny.txt
+# Written by the example load-log hook, if a host wires it.
+.context-loads.log

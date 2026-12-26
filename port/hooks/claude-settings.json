@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/memory_hooks.py\" session-start" }] }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/memory_hooks.py\" after-edit" }]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/memory_hooks.py\" log-load" }]
+      }
+    ],
+    "InstructionsLoaded": [
+      { "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/memory_hooks.py\" log-load" }] }
+    ]
+  }
+}

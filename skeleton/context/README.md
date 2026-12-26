@@ -85,7 +85,9 @@ a wrap-up that never happens has no backstop.
 **Create them on need.** A one-leaf, one-session topic needs only `README.md`. A topic with no `HANDOFF.md`
 has not been wrapped up - a state, not a defect, and the drain deletes that file by design. What is
 required is that a handoff which *exists* opens with the date and commit it was written against
-(`Written 2026-12-15 at 0a85e21`) and says what to do first: `## Now`.
+(`Written 2026-12-15 at 0a85e21`) and says what to do first: `## Now`. Where the topic has active plans,
+`## Now` holds one line per plan - its `id`, its owner and that plan's next action - and an agent rewrites
+only its own line.
 
 Two leaf families, split by mutability rather than subject: `research/` (written before commitment, grows,
 rarely edited) and `plan/` (written during, rewritten freely). A family with its own `README.md` is a
@@ -118,11 +120,24 @@ Every leaf carries an **`id`** and a **`brief`** - one line saying what it answe
 and the topic README's index repeats both. That is what makes a leaf citable from a `JOURNEY` entry, which
 names an id and never a line number, and checkable when the leaf is rewritten.
 
+A leaf may say **when to re-read it**. `evidence: <path>@<hash>, ...` names the files in this tree it was
+measured on, with the first characters of `git hash-object <path>` at the time; `expires: YYYY-MM-DD` is for a
+fact that goes stale with no file changing. `verified` reports a changed or missing file and a passed day.
+The finding means *re-read this*, not *this is false*. Both keys are optional.
+
 A leaf may also carry **state**: `status: superseded` with `superseded_by:` naming the leaf in the same topic
-that replaced it (a leaf `id` or its file name). Absent `status` means current; `superseded` is the one
-reserved value, and a host's other `status` values are its own. A superseded leaf stays - it is evidence, so
+that replaced it (a leaf `id` or its file name). Absent `status` means current; `superseded` and `active`
+(below) are the reserved values, and a host's other `status` values are its own. A superseded leaf stays - it is evidence, so
 its `brief`, body and index row stay. `shape` checks the pair and `briefs` compares no pair with a
 superseded leaf.
+
+**One agent works on one plan at a time.** A plan leaf being worked carries `status: active` and
+`owner: <label>`, the label naming the agent or session. A plan has one owner and a label holds one active
+plan; a topic may have several active plans, one per agent working in parallel. Set both fields before
+starting; at wrap-up drop `owner`, and drop `status` too if nobody should read the plan as in progress.
+Taking over a plan another label owns needs the user's word. A further plan for the same purpose is a
+rewrite of the existing leaf, not a new leaf. **This is a convention, not a lock:** another clone or
+worktree sees a claim only after it is committed and merged.
 
 The index's **header names the column holding the file name** (`Leaf`, or `File`); the gate reads that column
 and never assumes the second one, so `| Leaf | What it answers |` and `| id | Leaf | Brief |` both work. The

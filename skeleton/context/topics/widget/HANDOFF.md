@@ -8,7 +8,8 @@ Written <YYYY-MM-DD> at <short commit>.
 
 ## Now
 
-The one thing to do first, in one sentence.
+The one thing to do first, in one sentence. With active plans, one line per plan instead - `<id>` (`<owner>`):
+its next action - and each agent rewrites only its own line.
 
 ## State
 

@@ -25,9 +25,12 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import tempfile
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -183,6 +186,8 @@ class Leaf:
     lines: list[str]
     status: str = ""
     superseded_by: str = ""
+    evidence: str = ""
+    expires: str = ""
 
 
 @dataclass
@@ -386,8 +391,8 @@ def rule_blocks(lines: list[str]) -> list[tuple[int, list[str]]]:
     return blocks
 
 
-def parse_leaf(text: str) -> tuple[str, str, str, str]:
-    """`id`, `brief`, `status` and `superseded_by` from a leaf: frontmatter or the first lines."""
+def parse_leaf(text: str) -> tuple[str, str, str, str, str, str]:
+    """`id`, `brief`, `status`, `superseded_by`, `evidence` and `expires`: frontmatter or first lines."""
     lines = text.splitlines()
     body = lines
     if lines and lines[0].strip() == "---":
@@ -397,11 +402,12 @@ def parse_leaf(text: str) -> tuple[str, str, str, str]:
                 break
     found: dict[str, str] = {}
     for raw in body:
-        match = re.match(r"^(id|brief|status|superseded_by):\s*(.*?)\s*$", raw)
+        match = re.match(r"^(id|brief|status|superseded_by|evidence|expires):\s*(.*?)\s*$", raw)
         if match and match.group(1) not in found:
             found[match.group(1)] = match.group(2)
     return (found.get("id", ""), found.get("brief", ""),
-            unquote(found.get("status", "")), unquote(found.get("superseded_by", "")))
+            unquote(found.get("status", "")), unquote(found.get("superseded_by", "")),
+            unquote(found.get("evidence", "")), unquote(found.get("expires", "")))
 
 
 def unquote(value: str) -> str:
@@ -440,9 +446,9 @@ class Ctx:
             if not self.leaf_file.match(path.name):
                 continue
             text = self.read(path) or ""
-            ident, brief, status, superseded_by = parse_leaf(text)
+            ident, brief, status, superseded_by, evidence, expires = parse_leaf(text)
             leaves.append(Leaf(path, self.rel(path), ident, brief, text.splitlines(),
-                               status, superseded_by))
+                               status, superseded_by, evidence, expires))
         return leaves
 
     def leaf_warning(self) -> Finding | None:
@@ -804,6 +810,13 @@ def gate_caps(ctx: Ctx) -> Result:
         if budget and len(lines) > budget:
             findings.append(Finding(gate, ctx.rel(path), None,
                                     f"{len(lines)} lines, max {budget}; {spec.get('over', 'trim it')}"))
+        longest = spec.get("max_entry_chars")
+        if longest:
+            for number, line in enumerate(lines, 1):
+                if line.startswith("- ") and len(line) > longest:
+                    findings.append(Finding(gate, ctx.rel(path), number,
+                                            f"entry is {len(line)} characters, max {longest}; "
+                                            "move the detail to a leaf and keep the pointer"))
         budget = spec.get("max_rules")
         if budget:
             blocks = rule_blocks(lines)
@@ -910,6 +923,55 @@ def git_date(root: Path, rel: str) -> str | None:
     return out if DATE_RE.match(out) else None
 
 
+def git_blob_hash(root: Path, path: Path) -> str | None:
+    """The hash git would store for the file, so line-ending rules do not change the answer."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "hash-object", "--", str(path)],
+                              capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def freshness_findings(ctx: Ctx, gate: str) -> list[Finding]:
+    """A leaf's own claims about when to re-read it: `evidence:` files and an `expires:` day."""
+    findings = []
+    root = ctx.root.resolve()
+    for leaf in ctx.leaves:
+        if is_superseded(leaf):
+            continue
+
+        def report(message: str) -> None:
+            findings.append(Finding(gate, leaf.rel, None, message))
+
+        if leaf.expires:
+            try:
+                expired = date.fromisoformat(leaf.expires) < date.today()
+            except ValueError:
+                report(f'expires: "{leaf.expires}" is not a YYYY-MM-DD date')
+            else:
+                if expired:
+                    report(f"expired {leaf.expires}; re-read the leaf, then move the date or supersede it")
+        for entry in filter(None, (part.strip() for part in leaf.evidence.split(","))):
+            name, _, recorded = entry.rpartition("@")
+            if not name or not re.fullmatch(r"[0-9a-f]{7,64}", recorded):
+                report(f'evidence "{entry}" is not <path>@<hash> with at least 7 hex characters')
+                continue
+            path = (root / name).resolve()
+            if not path.is_relative_to(root):
+                report(f'evidence "{name}" is outside this tree')
+            elif not path.is_file():
+                report(f'evidence "{name}" is gone; re-read the leaf')
+            else:
+                current = git_blob_hash(root, path)
+                if current is None:
+                    report(f'evidence "{name}" could not be hashed; git is unavailable')
+                elif not current.startswith(recorded):
+                    report(f'evidence "{name}" changed since it was read ({recorded[:7]} -> {current[:7]}); '
+                           "re-read the leaf, then record the new hash")
+    return findings
+
+
 def git_shallow(root: Path) -> bool:
     """True when the clone is shallow, so no file's last-commit date can be trusted.
 
@@ -954,6 +1016,7 @@ def gate_verified(ctx: Ctx) -> Result:
             findings.append(Finding(gate, where, None,
                                     'no "Verified:" line at the start of a line, so this topic was not dated; '
                                     "a date at the end of a line does not count"))
+    findings.extend(freshness_findings(ctx, gate))
     dated = [topic for topic in ctx.topics if topic_verified(topic.readme)]
     if not dated:
         if not ctx.topics:
@@ -1403,6 +1466,40 @@ def command_note(root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def finding_key(finding: Finding) -> tuple[str, str, str]:
+    """What makes a finding the same one in two trees: a moved line or a changed count is not new."""
+    return finding.gate, finding.path, re.sub(r"\d+", "N", finding.message)
+
+
+def findings_at(root: Path, ref: str, cfg: dict, names: list[str], extras: list) -> list[Finding] | str:
+    """The findings the same gates give at `ref`, run in a temporary clone; a string says why not."""
+    def git(where: Path, *args: str) -> str | None:
+        try:
+            done = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    top = git(root, "rev-parse", "--show-toplevel")
+    commit = git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    if not top or not commit:
+        return f'"{ref}" is not a commit in this repository (a shallow clone may not hold it)'
+    with tempfile.TemporaryDirectory() as temp:
+        clone = Path(temp) / "base"
+        if git(root, "clone", "--quiet", "--shared", "--no-checkout", top, str(clone)) is None \
+                or git(clone, "checkout", "--quiet", commit) is None:
+            return f'could not check out "{ref}" in a temporary clone'
+        base = clone / root.resolve().relative_to(Path(top).resolve())
+        # The deny list is never committed, so without this copy every term it finds would look new.
+        deny = str((cfg.get("leaks") or {}).get("deny_file") or ".leaks-deny.txt")
+        if (root / deny).is_file() and base.is_dir():
+            shutil.copy(root / deny, base / deny)
+        ctx = Ctx(base, cfg)
+        results = [GATES[name](ctx) if name in GATES else gate_installed(ctx) for name in names]
+        results += [gate_extra(ctx, str(spec)) for spec in extras]
+        return [finding for result in results for finding in result.findings]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contextctl",
                                      description="Run the gates in GATES.md over an agent-context tree.")
@@ -1412,6 +1509,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", action="append", metavar="GATE", help="run only this gate (repeatable)")
     parser.add_argument("--skip", action="append", metavar="GATE", help="leave this gate out (repeatable)")
     parser.add_argument("--warn", action="store_true", help="print every finding and exit 0")
+    parser.add_argument("--base", metavar="REF",
+                        help="report only findings the tree at this git ref did not have; each one blocks")
     parser.add_argument("--root", default=None, help="tree root (default: current directory)")
     parser.add_argument("--config", default=None, help="path to context.config.json")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
@@ -1470,8 +1569,29 @@ def main(argv: list[str] | None = None) -> int:
     blocking = 0
     advisory_findings = 0
 
+    extras = list(cfg.get("extra_checks") or []) if args.all else []
+    known: Counter = Counter()
+    hidden = 0
+    if args.base:
+        earlier = findings_at(root, args.base, cfg, chosen, extras)
+        if isinstance(earlier, str):
+            print(f"error: --base: {earlier}", file=sys.stderr)
+            return 2
+        known = Counter(finding_key(finding) for finding in earlier)
+        advisory = set()  # a new finding blocks, whichever gate found it
+
     def record(result: Result, forced: bool) -> None:
-        nonlocal blocking, advisory_findings
+        nonlocal blocking, advisory_findings, hidden
+        if args.base:
+            fresh = []
+            for finding in result.findings:
+                key = finding_key(finding)
+                if known[key]:
+                    known[key] -= 1
+                    hidden += 1
+                else:
+                    fresh.append(replace(finding, advisory=False))
+            result.findings = fresh
         blocking_findings = [] if forced else [f for f in result.findings if not f.advisory]
         result.advisory = forced or (bool(result.findings) and not blocking_findings)
         blocking += len(blocking_findings)
@@ -1483,7 +1603,6 @@ def main(argv: list[str] | None = None) -> int:
                bool(args.warn) or name in advisory)
     # A host's own checks are opt-in like the four opt-in gates: `--all` runs them, nothing else does,
     # so a tree with no `extra_checks` still prints the same denominator it always printed.
-    extras = list(cfg.get("extra_checks") or []) if args.all else []
     for spec in extras:
         record(gate_extra(ctx, str(spec)), bool(args.warn))
 
@@ -1503,6 +1622,8 @@ def main(argv: list[str] | None = None) -> int:
             "blocking": blocking,
             "advisory_findings": advisory_findings,
             "disabled": disabled,
+            "base": args.base,
+            "hidden_by_base": hidden,
             "exit": 1 if blocking else 0,
         }
         print(json.dumps(payload, indent=2))
@@ -1516,7 +1637,8 @@ def main(argv: list[str] | None = None) -> int:
     noun = "finding" if blocking == 1 else "findings"
     ran_text = f"{len(results)} of {len(known_names()) + len(extras)} gates ran"
     print(f"{blocking} blocking {noun}; {ran_text}; "
-          f"{advisory_findings} advisory; disabled: {', '.join(disabled) if disabled else 'none'}")
+          f"{advisory_findings} advisory; disabled: {', '.join(disabled) if disabled else 'none'}"
+          + (f"; {hidden} already at {args.base}" if args.base else ""))
     return 1 if blocking else 0
 
 

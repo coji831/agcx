@@ -52,6 +52,60 @@ construction and is now tested in both directions, so a later refactor cannot qu
 
 The memory-tree skeleton, the stdlib runner and its gates, the harness ports and the adoption runbook.
 
+## One agent, one plan
+
+| Was | Is |
+| --- | --- |
+| nothing said which plan was in force, or who was working it | a plan being worked carries `status: active` and `owner: <label>`; one owner per plan, one active plan per label |
+| a second plan for the same purpose could be added beside the first | it is a rewrite of the existing leaf |
+| `## Now` named one next step for the whole topic | with active plans it holds one line per plan, each rewritten only by its owner |
+
+**No gate and no lock.** It is a written rule; a claim reaches another clone only once committed and merged.
+
+## hooks that do something
+
+| Was | Is |
+| --- | --- |
+| no Claude Code sample; session start ran the `brief` stub | `memory_hooks.py` plus Claude and Copilot wiring: `## Now` at start, gates after a write under `context/`, a load log |
+| nothing showed what a session loaded | `.context-loads.log`, where a host wires it |
+
+**After the write, not before:** the gates read files on disk. **Opt-in**, installed by nobody. No new gate.
+
+## a leaf says when to re-read it
+
+| Was | Is |
+| --- | --- |
+| a gate could say a path exists, never that the file a leaf measured had changed | optional `evidence: <path>@<hash>` and `expires:`, checked by `verified` |
+
+**Whole-file hash:** any edit trips it; hashing a named part needs a parser per language. **No `modified:` key:**
+git already dates a leaf. **No new gate.**
+
+## only what is new
+
+| Was | Is |
+| --- | --- |
+| with a backlog, a new finding in an advisory gate blocked nothing | `check --base <ref>` reports and blocks only findings the base did not have |
+
+**No baseline file:** it goes stale and becomes a second backlog. **SARIF deferred:** `--json` already exists and
+nothing consumes a second format.
+
+## a line cap did not bound size
+
+| Was | Is |
+| --- | --- |
+| `MEMORY.md` capped by lines only, so an entry grew sideways without limit | `max_entry_chars`, set to 640 in the shipped config |
+
+**No default in the runner:** a host that restates its own spec sees nothing new until it adds the key. No total
+byte budget and no generated briefing; those rulings stand.
+
+## a wrap-up has an order
+
+| Was | Is |
+| --- | --- |
+| the wrap-up writes were spread across the contract | a `context-wrap` skill lists them in order, run when the user asks |
+
+**No gate.** `UNVERIFIED:` no session has been compared with and without it.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
