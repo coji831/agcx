@@ -36,7 +36,7 @@ from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
-__version__ = "2.0.0"  # the release this copy came from; a test holds it equal to VERSION
+__version__ = "2.0.1"  # the release this copy came from; a test holds it equal to VERSION
 
 FAN_OUT = 10
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1422,7 +1422,7 @@ def command_note(root: Path, args: argparse.Namespace) -> int:
         return 2
     topics_dir = root / cfg["topics_dir"]
     folder = topics_dir / topic
-    if not folder.is_dir():
+    if topic in (".", "..") or Path(topic).name != topic or not folder.is_dir():
         known = sorted(p.name for p in topics_dir.iterdir() if p.is_dir()) if topics_dir.is_dir() else []
         print(f"error: no topic folder at {cfg['topics_dir']}/{topic}/", file=sys.stderr)
         if known:
@@ -1439,6 +1439,7 @@ def command_note(root: Path, args: argparse.Namespace) -> int:
         return 2
     path = folder / "JOURNEY.md"
     existing = path.read_text(encoding="utf-8") if path.exists() else JOURNEY_HEADER
+    newline = "\r\n" if path.exists() and b"\r\n" in path.read_bytes() else "\n"
     ids = [int(match.group(1)) for match in JOURNEY_HEADING.finditer(existing)]
     next_id = f"J-{max(ids, default=0) + 1:04d}"
     stamp = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
@@ -1453,7 +1454,7 @@ def command_note(root: Path, args: argparse.Namespace) -> int:
     if refs:
         rows.append("- refs: " + ", ".join(refs))
     path.write_text(existing.rstrip("\n") + "\n\n" + "\n".join(rows) + "\n",
-                    encoding="utf-8", newline="\n")
+                    encoding="utf-8", newline=newline)
     print(f"{next_id} appended to {path.relative_to(root).as_posix()}")
     return 0
 

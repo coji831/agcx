@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = {**os.environ, "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1", "AGCX_NO_UPDATE_CHECK": "1"}
@@ -62,13 +63,11 @@ class Init(Host):
     def test_the_hosts_own_files_survive(self) -> None:
         self.put("AGENTS.md", "# mine\n\nkeep me\n")
         self.put(".gitignore", "node_modules/\n")
-        self.put("scripts/contextctl.py", "# mine\n")
         self.agcx("init", "--harness", "claude", expect=0)
         self.assertIn("keep me", self.read("AGENTS.md"))
         self.assertIn("context:begin", self.read("AGENTS.md"))
         self.assertFalse((self.repo / "CLAUDE.md").exists(), "a new CLAUDE.md would hide AGENTS.md")
         self.assertTrue(self.read(".gitignore").startswith("node_modules/\n"))
-        self.assertEqual(self.read("scripts/contextctl.py"), "# mine\n")
 
     def test_a_tree_that_exists_is_refused(self) -> None:
         self.put("context/MEMORY.md", "mine\n")
@@ -78,10 +77,76 @@ class Init(Host):
         self.assertIn("--harness", self.agcx("init", expect=2))
 
 
+    def test_crlf_files_keep_their_line_endings(self) -> None:
+        for name in ("CLAUDE.md", ".gitignore"):
+            (self.repo / name).write_bytes(b"# mine\r\n\r\nkeep/\r\n")
+        self.agcx("init", "--harness", "claude")
+        for name in ("CLAUDE.md", ".gitignore"):
+            body = (self.repo / name).read_bytes()
+            self.assertEqual(body.count(b"\r\n"), body.count(b"\n"), name)
+
+    def test_a_host_script_of_the_same_name_stops_the_install(self) -> None:
+        self.put("scripts/contextctl.py", "# mine\n")
+        self.assertIn("scripts/contextctl.py already exists", self.agcx("init", "--harness", "claude", expect=2))
+        self.assertEqual(list(self.snapshot()), ["scripts/contextctl.py"])
+
+    def test_a_destination_that_cannot_be_written_leaves_no_half_tree(self) -> None:
+        (self.repo / "CLAUDE.md").mkdir()
+        out = self.agcx("init", "--harness", "claude", expect=2)
+        self.assertIn("CLAUDE.md is a folder", out)
+        self.assertNotIn("Traceback", out)
+        self.assertFalse((self.repo / "context").exists())
+        (self.repo / "CLAUDE.md").rmdir()
+        self.agcx("init", "--harness", "claude")
+
+    def test_a_write_that_fails_midway_is_undone(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from agcx import cli
+        self.put("a.txt", "old\n")
+        plan = cli.Plan(self.repo)
+        plan.write("a.txt", "new\n", "update")
+        plan.write("deep/er/b.txt", "b\n", "create")
+        real = Path.write_text
+
+        def fail(path: Path, *args, **kwargs):
+            if path.name == "b.txt":
+                raise OSError("disk full")
+            return real(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "write_text", fail), self.assertRaises(cli.Stop):
+            plan.apply()
+        self.assertEqual(self.read("a.txt"), "old\n")
+        self.assertFalse((self.repo / "deep").exists())
+
+
 class Upgrade(Host):
     def test_right_after_init_there_is_nothing_to_do(self) -> None:
         self.agcx("init", "--harness", "claude")
         self.assertIn("nothing to change", self.agcx("upgrade"))
+
+    def test_a_host_without_rule_shells_is_not_told_one_is_missing(self) -> None:
+        self.agcx("init", "--harness", "claude")
+        config = json.loads(self.read("context.config.json"))
+        config.update(shells=[], port_target=None)
+        self.put("context.config.json", json.dumps(config))
+        self.assertNotIn("missing", self.agcx("upgrade"))
+
+    def test_note_stays_inside_the_topics_folder(self) -> None:
+        self.agcx("init", "--harness", "claude")
+        journey = self.repo / "context/topics/demo/JOURNEY.md"
+        journey.parent.mkdir()
+        journey.write_bytes(b"# JOURNEY\r\n")
+
+        def note(topic: str) -> int:
+            return subprocess.run([sys.executable, "scripts/contextctl.py", "note", "--topic", topic, "--did", "x"],
+                                  cwd=self.repo, capture_output=True, env=ENV).returncode
+
+        for topic in ("../..", "..", ".", "demo/../.."):
+            self.assertEqual(note(topic), 2, topic)
+        self.assertEqual(sorted(self.repo.rglob("JOURNEY.md")), [journey])
+        self.assertEqual(note("demo"), 0)
+        body = journey.read_bytes()
+        self.assertEqual(body.count(b"\r\n"), body.count(b"\n"))
 
     def test_an_edited_pattern_file_is_shown_and_kept_until_forced(self) -> None:
         self.agcx("init", "--harness", "claude")
