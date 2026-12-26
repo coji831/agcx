@@ -118,6 +118,26 @@ Checked before the tag: the tests and `check --all`, and the copy, entry-file, s
 Not verified: the runbook was not followed by hand, neither hook wiring has run in a real Claude Code or
 Copilot session, and `context-wrap` has not been tried in one.
 
+## what nothing had run is cut
+
+| Was | Is |
+| --- | --- |
+| a `brief` command that printed that it did nothing | removed, with its `--check` flag |
+| a Windsurf shell with no verified path | removed |
+| Cursor and Codex hook samples never seen in a session | removed; Claude and Copilot wiring stay |
+
+**A promise changed**, so the next release is a major one. A host that wired `contextctl.py brief` into a hook
+must remove that line; a host listing the Windsurf path in `shells` keeps its own file.
+
+## the name is `agcx`
+
+| Was | Is |
+| --- | --- |
+| `agent-context`, long to type as a repo, package and command | `agcx`, short for agent context; used for all three |
+
+`context/`, `context.config.json` and `scripts/contextctl.py` keep their names, so no host changes. Entries
+above this one keep the old name.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

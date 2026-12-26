@@ -6,8 +6,8 @@
 > This document answers one question: **what has to exist outside that tree for a session
 > to read it at the start and write to it before it stops.** It describes the connection, not the pattern:
 > `CONCEPT.md` ranks the values, `FOLDER.md` maps the files, `LOCKED.md` says what is frozen. The gate runner
-> `scripts/contextctl.py` and its `context.config.json` now ship (see `GATES.md`); `brief` and `resolve` are
-> still later steps, and their absence is deliberate.
+> `scripts/contextctl.py` and its `context.config.json` now ship (see `GATES.md`); `resolve` is
+> still a later step, and its absence is deliberate.
 
 ## 0. The authoring map - where each thing is edited
 
@@ -83,7 +83,6 @@ is asserted and then hidden.
 | Claude Code | `CLAUDE.md`, or `AGENTS.md`, which Claude Code reads **in place of** it | repo root; also a user-level home | `.claude/rules/` - the glob key is `paths`, not `applyTo` | it starts from an empty window with nothing pointing at the tree, and every session re-derives what the last one knew | [2] |
 | Cursor | `AGENTS.md`, or `.cursor/rules/*.mdc` - a plain `.md` there is **ignored**, having no frontmatter | `.cursor/rules/` | the `.mdc` frontmatter: `globs` (apply-to-files) or `description` (apply-intelligently) | a rule written at a plausible path is never loaded, because Agent reads only what it recognises - the file looks installed and is inert | [3] |
 | Codex / CLI agents | `AGENTS.md`, concatenated root-downward, one per directory, capped at `project_doc_max_bytes` (32 KiB default) | repo root - and **no folder of its own here**: a nested one would mean a thirteenth file inside the frozen `context/` | **none - scoping is by directory placement only.** The root `AGENTS.md` carries the routing clause with its moment instead (one always-on line, 156 B) | it re-derives the read order, re-tries a `## Failed` approach, and writes nothing durable before stopping | [4] |
-| Windsurf | **unverified** - `.windsurfrules` and `.windsurf/rules/` are the historically documented pair | - | unverified | **unverified** - cannot be named from here | **unverified**: `docs.windsurf.com` now redirects to a different vendor's customisation page |
 | no harness (a human) | `AGENTS.md` | repo root | not applicable | nothing - a human who opens `context/MEMORY.md` first is a legitimate wiring | by construction |
 
 **Sources**, fetched 2026-11-08. Only what each was read for is listed; nothing is cited that it does not

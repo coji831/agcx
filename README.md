@@ -1,4 +1,6 @@
-# agent-context - a memory tree for an agent, as a folder
+# agcx - a memory tree for an agent, as a folder
+
+`agcx` is short for agent context; releases up to 1.5.0 were published as `agent-context`.
 
 A repo-shaped pattern for an agent's durable memory: a small tree of markdown files a session reads at the
 start and writes to before it stops. This repo carries one working copy of that tree,
@@ -15,7 +17,7 @@ knowledge has to load.
 ## Run it in thirty seconds
 
 ```bash
-git clone https://github.com/coji831/agent-context && cd agent-context
+git clone https://github.com/coji831/agcx && cd agcx
 python skeleton/scripts/contextctl.py check --all   # the gates over the shipped tree
 python -m unittest discover -s tests                # tests for the gates themselves
 ```
@@ -60,7 +62,6 @@ skeleton/                     the shells a host fills
   .github/          Copilot - instructions/ shell
   .claude/          Claude Code - rules/ shell
   .cursor/          Cursor - rules/ shell
-  .windsurf/        Windsurf - rules/ shell (path unverified)
 
 port/                         the shared text, and what cannot be a shell
   blocks/           context-rules.md · hook-commands.md - the text, once
@@ -141,7 +142,7 @@ release this was taken from.
 ## 5. Adopting this tree
 
 Copy `skeleton/AGENTS.md`, `skeleton/context/`, `skeleton/scripts/` and `skeleton/context.config.json` to your
-repo root, then the dot-folders for the harnesses you run (`.github/`, `.claude/`, `.cursor/`, `.windsurf/`) and
+repo root, then the dot-folders for the harnesses you run (`.github/`, `.claude/`, `.cursor/`) and
 `port/skill/` if that harness reads `SKILL.md`. Fill the rule shells (MANIFEST step 4) and the copy is a host
 tree; then delete `context/topics/widget/` and its row in `context/topics/INDEX.md`. **Nothing in that copy is
 a workflow or a required check**: your CI is untouched, and wiring `port/hooks/ci.yml` - or requiring it - is
