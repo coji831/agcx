@@ -24,7 +24,7 @@ opened. Then `context/MUST-KNOW.md`, then the one topic the task touches, then s
 - `MECHANISM.md` - **how the tree is used**: the five stages with the file each writes and its mutability, the operations at each turn, who may perform each one without asking (`act` / `ask` / `owner`), one worked session; on demand, when the operation or a write's authority is in question, never loaded by a session.
 - `VERSION` - the release number; read by tooling and humans, never by a session. What the first release contains, and the decisions behind it: `LOCKED.md`.
 - `files.json` - every shipped file with its destination and whether install owns it, shares it or writes it once; read by the installer, never by a session, and a test holds it equal to the tree.
-- `agcx/` - `init` and `upgrade`, the installer a person runs; stdlib only, reads `files.json`, never loaded by a session.
+- `agcx/` - `init`, `upgrade`, `check-update` and the `mcp` server; stdlib only, reads `files.json`, never loaded by a session.
 - `known.json` - the hash of every replaceable text each release shipped, so `upgrade` can tell an untouched old file from an edited one; written by `tools/known_hashes.py`.
 - `.gitattributes` - `* text=auto eol=lf`, with `.ps1` at CRLF; read by git, never by a session. It is load-bearing rather than tidy: a CRLF `port/hooks/pre-commit.sh` fails under bash with `$'\r': command not found`, which is a hook that looks installed and cannot run.
 - `.gitignore` - `__pycache__/` and `*.py[cod]`, plus the two tool caches; read by git, never by a session. A committed `.pyc` is a diff nobody reads and a file every run rewrites.

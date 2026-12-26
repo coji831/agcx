@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skeleton" / "scrip
 
 import contextctl  # noqa: E402
 
+os.environ["AGCX_NO_UPDATE_CHECK"] = "1"  # no test asks the network for a release
 TODAY = date.today().isoformat()
 
 ENTRY = """# AGENTS.md

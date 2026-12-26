@@ -13,6 +13,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from . import mcp, runner
 from .content import (MARKER, digest, entry_block, files, known, source, split_shell, text, version)
 
 HARNESSES = ("claude", "copilot", "cursor")  # rank order: the first present holds the rules
@@ -300,10 +301,16 @@ def main(argv: list[str] | None = None) -> int:
     upgrade = commands.add_parser("upgrade", help="bring an installed tree to this release (previews by default)")
     upgrade.add_argument("--apply", action="store_true", help="write the changes")
     upgrade.add_argument("--force", action="store_true", help="also replace pattern files you edited")
-    for sub in (init, upgrade):
+    server = commands.add_parser("mcp", help="serve the gates and handoffs to an agent over stdio")
+    commands.add_parser("check-update", help="ask whether a newer release exists (exit 2 when it does)")
+    for sub in (init, upgrade, server):
         sub.add_argument("--repo", default=".", help="the host repo (default: current directory)")
     args = parser.parse_args(argv)
+    if args.command == "check-update":
+        return runner.load().command_check_update()
     repo = Path(args.repo).resolve()
+    if args.command == "mcp":
+        return mcp.serve(repo)
 
     try:
         if not repo.is_dir():

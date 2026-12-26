@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
+os.environ["AGCX_NO_UPDATE_CHECK"] = "1"  # no test asks the network for a release
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "files.json").read_text(encoding="utf-8"))
 ENTRIES = [(kind, entry) for kind in DATA["kinds"] for entry in DATA[kind]]

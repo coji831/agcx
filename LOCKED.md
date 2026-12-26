@@ -158,6 +158,15 @@ stays the explanation; the list is what a program reads.
 pattern file the host edited is shown as a difference and kept unless `--force`; memory and config are never written.
 `.agcx.json` in the host records what was written, and `known.json` covers hosts installed by hand.
 
+## a new release is announced
+
+| Was | Is |
+| --- | --- |
+| a host learned of a release only by looking; "no network in a check" | a notice after the report, `check-update`, and an MCP server with `check`, `status`, `check_update` |
+
+**No network decides a check.** The notice is printed after the report on stderr, asks at most once a day, is off
+in CI, in the hooks and with `AGCX_NO_UPDATE_CHECK`, and fails silently.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
