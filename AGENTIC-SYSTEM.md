@@ -19,7 +19,7 @@ is stated before the layers rather than after them.
 | **entry block** | `skeleton/AGENTS.md` | that file, or renamed to `CLAUDE.md`; `port/AGENTS-stub.md` for a second reader |
 | **rules body** | `port/blocks/context-rules.md` | filled into the **port target**'s shell |
 | **rules frontmatter** | `skeleton/.<harness>/…` | that shell, unchanged |
-| **skill body** | `port/skill/context-tree/SKILL.md`, `port/skill/context-audit/SKILL.md` | copied to the port target's skill directory |
+| **skill body** | `port/skill/context-tree/SKILL.md`, `port/skill/context-audit/SKILL.md`, `port/skill/context-wrap/SKILL.md` | copied to the port target's skill directory |
 | **hook commands** | `port/blocks/hook-commands.md` | filled into a harness hook config |
 | **hook config** | `port/hooks/<harness>-hooks.json` | copied to that harness's own hook path |
 

@@ -64,7 +64,7 @@ skeleton/                     the shells a host fills
 
 port/                         the shared text, and what cannot be a shell
   blocks/           context-rules.md · hook-commands.md - the text, once
-  skill/            context-tree/SKILL.md · context-audit/SKILL.md - the canonical bodies (port target only)
+  skill/            context-tree/SKILL.md · context-audit/SKILL.md · context-wrap/SKILL.md - the canonical bodies (port target only)
   skill-stub/       <skill>/SKILL.md - the pointer every other present harness gets, one per skill
   AGENTS-stub.md    the pointer at CLAUDE.md, for a harness that reads AGENTS.md
 ```

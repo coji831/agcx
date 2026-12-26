@@ -134,7 +134,7 @@ Then, in this order:
    One body per repo, never two.
 3. **Copy the skills** to the **highest-ranked present harness that has a verified skill path** - usually
    the port target itself, unless the port target is Cursor, which documents no skill mechanism. Copy
-   `port/skill/context-tree/` and `port/skill/context-audit/`; `port/skill-stub/<skill>/` goes to every
+   `port/skill/context-tree/`, `port/skill/context-audit/` and `port/skill/context-wrap/`; `port/skill-stub/<skill>/` goes to every
    other present harness with a verified path, one stub per skill. No verified path means **no skill**,
    not a guessed one. **No gate checks a skill:** the copy is its only proof, so a green `check --all`
    does not mean it landed.

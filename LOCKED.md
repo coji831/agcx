@@ -98,6 +98,14 @@ nothing consumes a second format.
 **No default in the runner:** a host that restates its own spec sees nothing new until it adds the key. No total
 byte budget and no generated briefing; those rulings stand.
 
+## a wrap-up has an order
+
+| Was | Is |
+| --- | --- |
+| the wrap-up writes were spread across the contract | a `context-wrap` skill lists them in order, run when the user asks |
+
+**No gate.** `UNVERIFIED:` no session has been compared with and without it.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
