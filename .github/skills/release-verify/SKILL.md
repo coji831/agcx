@@ -1,6 +1,6 @@
 ---
 name: release-verify
-description: "Prove a tagged release of agent-context matches what its notes claim: run the gates and tests on the tag, install the tree from the tag into an empty directory, run the runbook verbatim, and grep the published tree for pointers it must not contain. Use when tagging a release or auditing an existing tag."
+description: "Prove a tagged release of agcx matches what its notes claim: run the gates and tests on the tag, install the tree from the tag into an empty directory, run the runbook verbatim, and grep the published tree for pointers it must not contain. Use when tagging a release or auditing an existing tag."
 ---
 
 # release-verify

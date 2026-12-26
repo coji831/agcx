@@ -102,7 +102,7 @@ ported: {today}
 
 
 class Tree:
-    """A throwaway tree that is a legal agent-context, so a test can break one thing."""
+    """A throwaway tree that is a legal agcx tree, so a test can break one thing."""
 
     def __init__(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()

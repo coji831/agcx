@@ -1,4 +1,6 @@
-# agent-context - a memory tree for an agent, as a folder
+# agcx - a memory tree for an agent, as a folder
+
+`agcx` is short for agent context; releases up to 1.5.0 were published as `agent-context`.
 
 A repo-shaped pattern for an agent's durable memory: a small tree of markdown files a session reads at the
 start and writes to before it stops. This repo carries one working copy of that tree,
@@ -15,7 +17,7 @@ knowledge has to load.
 ## Run it in thirty seconds
 
 ```bash
-git clone https://github.com/coji831/agent-context && cd agent-context
+git clone https://github.com/coji831/agcx && cd agcx
 python skeleton/scripts/contextctl.py check --all   # the gates over the shipped tree
 python -m unittest discover -s tests                # tests for the gates themselves
 ```

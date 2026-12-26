@@ -1,6 +1,6 @@
 ---
 name: contribute
-description: "The procedure for changing this repo safely: gather the failing case first, change one claim, prove it with a command, then record it. Use when making any change to agent-context, whether the change is code, prose, or the skeleton a host copies."
+description: "The procedure for changing this repo safely: gather the failing case first, change one claim, prove it with a command, then record it. Use when making any change to agcx, whether the change is code, prose, or the skeleton a host copies."
 ---
 
 # contribute

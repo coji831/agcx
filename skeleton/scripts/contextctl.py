@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""contextctl - the gate runner for an agent-context tree.
+"""contextctl - the gate runner for an agcx tree.
 
 Built to GATES.md. `check` reads and reports; it never writes, moves or deletes a file,
 because draining a topic, trimming a leaf and retiring a family are judgements no
@@ -1491,7 +1491,7 @@ def findings_at(root: Path, ref: str, cfg: dict, names: list[str], extras: list)
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contextctl",
-                                     description="Run the gates in GATES.md over an agent-context tree.")
+                                     description="Run the gates in GATES.md over an agcx tree.")
     parser.add_argument("command", nargs="?", default="check", choices=["check", "note"],
                         help="check (default) runs the gates; note appends a journey entry")
     parser.add_argument("--all", action="store_true", help="run the opt-in gates too")

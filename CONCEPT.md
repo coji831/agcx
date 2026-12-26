@@ -1,6 +1,6 @@
-# CONCEPT - what `agent-context` is for
+# CONCEPT - what `agcx` is for
 
-`agent-context` is a repo-shaped pattern for an agent's durable memory: a small tree of markdown files a
+`agcx` is a repo-shaped pattern for an agent's durable memory: a small tree of markdown files a
 session reads at the start and writes to before it stops. It exists because an agent's memory does not
 survive the session and a file does. Its unit is not a document but a placement rule: every kind of
 knowledge has one home, and the home is chosen by when that knowledge has to load.
