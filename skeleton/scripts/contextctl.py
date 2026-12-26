@@ -183,6 +183,8 @@ class Leaf:
     lines: list[str]
     status: str = ""
     superseded_by: str = ""
+    evidence: str = ""
+    expires: str = ""
 
 
 @dataclass
@@ -386,8 +388,8 @@ def rule_blocks(lines: list[str]) -> list[tuple[int, list[str]]]:
     return blocks
 
 
-def parse_leaf(text: str) -> tuple[str, str, str, str]:
-    """`id`, `brief`, `status` and `superseded_by` from a leaf: frontmatter or the first lines."""
+def parse_leaf(text: str) -> tuple[str, str, str, str, str, str]:
+    """`id`, `brief`, `status`, `superseded_by`, `evidence` and `expires`: frontmatter or first lines."""
     lines = text.splitlines()
     body = lines
     if lines and lines[0].strip() == "---":
@@ -397,11 +399,12 @@ def parse_leaf(text: str) -> tuple[str, str, str, str]:
                 break
     found: dict[str, str] = {}
     for raw in body:
-        match = re.match(r"^(id|brief|status|superseded_by):\s*(.*?)\s*$", raw)
+        match = re.match(r"^(id|brief|status|superseded_by|evidence|expires):\s*(.*?)\s*$", raw)
         if match and match.group(1) not in found:
             found[match.group(1)] = match.group(2)
     return (found.get("id", ""), found.get("brief", ""),
-            unquote(found.get("status", "")), unquote(found.get("superseded_by", "")))
+            unquote(found.get("status", "")), unquote(found.get("superseded_by", "")),
+            unquote(found.get("evidence", "")), unquote(found.get("expires", "")))
 
 
 def unquote(value: str) -> str:
@@ -440,9 +443,9 @@ class Ctx:
             if not self.leaf_file.match(path.name):
                 continue
             text = self.read(path) or ""
-            ident, brief, status, superseded_by = parse_leaf(text)
+            ident, brief, status, superseded_by, evidence, expires = parse_leaf(text)
             leaves.append(Leaf(path, self.rel(path), ident, brief, text.splitlines(),
-                               status, superseded_by))
+                               status, superseded_by, evidence, expires))
         return leaves
 
     def leaf_warning(self) -> Finding | None:
@@ -910,6 +913,55 @@ def git_date(root: Path, rel: str) -> str | None:
     return out if DATE_RE.match(out) else None
 
 
+def git_blob_hash(root: Path, path: Path) -> str | None:
+    """The hash git would store for the file, so line-ending rules do not change the answer."""
+    try:
+        done = subprocess.run(["git", "-C", str(root), "hash-object", "--", str(path)],
+                              capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def freshness_findings(ctx: Ctx, gate: str) -> list[Finding]:
+    """A leaf's own claims about when to re-read it: `evidence:` files and an `expires:` day."""
+    findings = []
+    root = ctx.root.resolve()
+    for leaf in ctx.leaves:
+        if is_superseded(leaf):
+            continue
+
+        def report(message: str) -> None:
+            findings.append(Finding(gate, leaf.rel, None, message))
+
+        if leaf.expires:
+            try:
+                expired = date.fromisoformat(leaf.expires) < date.today()
+            except ValueError:
+                report(f'expires: "{leaf.expires}" is not a YYYY-MM-DD date')
+            else:
+                if expired:
+                    report(f"expired {leaf.expires}; re-read the leaf, then move the date or supersede it")
+        for entry in filter(None, (part.strip() for part in leaf.evidence.split(","))):
+            name, _, recorded = entry.rpartition("@")
+            if not name or not re.fullmatch(r"[0-9a-f]{7,64}", recorded):
+                report(f'evidence "{entry}" is not <path>@<hash> with at least 7 hex characters')
+                continue
+            path = (root / name).resolve()
+            if not path.is_relative_to(root):
+                report(f'evidence "{name}" is outside this tree')
+            elif not path.is_file():
+                report(f'evidence "{name}" is gone; re-read the leaf')
+            else:
+                current = git_blob_hash(root, path)
+                if current is None:
+                    report(f'evidence "{name}" could not be hashed; git is unavailable')
+                elif not current.startswith(recorded):
+                    report(f'evidence "{name}" changed since it was read ({recorded[:7]} -> {current[:7]}); '
+                           "re-read the leaf, then record the new hash")
+    return findings
+
+
 def git_shallow(root: Path) -> bool:
     """True when the clone is shallow, so no file's last-commit date can be trusted.
 
@@ -954,6 +1006,7 @@ def gate_verified(ctx: Ctx) -> Result:
             findings.append(Finding(gate, where, None,
                                     'no "Verified:" line at the start of a line, so this topic was not dated; '
                                     "a date at the end of a line does not count"))
+    findings.extend(freshness_findings(ctx, gate))
     dated = [topic for topic in ctx.topics if topic_verified(topic.readme)]
     if not dated:
         if not ctx.topics:

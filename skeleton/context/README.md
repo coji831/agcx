@@ -120,6 +120,11 @@ Every leaf carries an **`id`** and a **`brief`** - one line saying what it answe
 and the topic README's index repeats both. That is what makes a leaf citable from a `JOURNEY` entry, which
 names an id and never a line number, and checkable when the leaf is rewritten.
 
+A leaf may say **when to re-read it**. `evidence: <path>@<hash>, ...` names the files in this tree it was
+measured on, with the first characters of `git hash-object <path>` at the time; `expires: YYYY-MM-DD` is for a
+fact that goes stale with no file changing. `verified` reports a changed or missing file and a passed day.
+The finding means *re-read this*, not *this is false*. Both keys are optional.
+
 A leaf may also carry **state**: `status: superseded` with `superseded_by:` naming the leaf in the same topic
 that replaced it (a leaf `id` or its file name). Absent `status` means current; `superseded` and `active`
 (below) are the reserved values, and a host's other `status` values are its own. A superseded leaf stays - it is evidence, so

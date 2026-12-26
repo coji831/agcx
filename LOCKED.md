@@ -71,6 +71,15 @@ The memory-tree skeleton, the stdlib runner and its gates, the harness ports and
 
 **After the write, not before:** the gates read files on disk. **Opt-in**, installed by nobody. No new gate.
 
+## a leaf says when to re-read it
+
+| Was | Is |
+| --- | --- |
+| a gate could say a path exists, never that the file a leaf measured had changed | optional `evidence: <path>@<hash>` and `expires:`, checked by `verified` |
+
+**Whole-file hash:** any edit trips it; hashing a named part needs a parser per language. **No `modified:` key:**
+git already dates a leaf. **No new gate.**
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

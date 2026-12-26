@@ -950,6 +950,53 @@ class Verified(Base):
         self.assert_fails_with("days behind L-0001", "check", "--only", "verified")
 
 
+class Freshness(Base):
+    def leaf(self, extra: str) -> None:
+        name = "context/topics/widget/L-0001-widget.md"
+        self.tree.write("src/rate.py", "RATE = 42\n")
+        self.tree.write(name, self.tree.read(name).replace("brief:", extra + "\nbrief:", 1))
+        self.tree.git()
+
+    def digest(self) -> str:
+        return hashlib.sha1(b"blob 10\0RATE = 42\n").hexdigest()[:10]
+
+    def check(self, expected: str) -> None:
+        self.assert_fails_with(expected, "check", "--only", "verified")
+
+    def test_unchanged_evidence_and_a_future_day_pass(self) -> None:
+        self.leaf(f"evidence: src/rate.py@{self.digest()}\nexpires: 2999-01-01")
+        self.assert_passes("check", "--only", "verified")
+
+    def test_changed_evidence_is_named(self) -> None:
+        self.leaf(f"evidence: src/rate.py@{self.digest()}")
+        self.tree.write("src/rate.py", "RATE = 43\n")
+        self.check('evidence "src/rate.py" changed since it was read')
+
+    def test_missing_evidence_is_named(self) -> None:
+        self.leaf("evidence: src/gone.py@0123456789")
+        self.check('evidence "src/gone.py" is gone')
+
+    def test_evidence_outside_the_tree_is_refused(self) -> None:
+        self.leaf("evidence: ../other.py@0123456789")
+        self.check("is outside this tree")
+
+    def test_evidence_without_a_hash_is_refused(self) -> None:
+        self.leaf("evidence: src/rate.py")
+        self.check("is not <path>@<hash>")
+
+    def test_a_past_day_is_named(self) -> None:
+        self.leaf("expires: 2020-01-01")
+        self.check("expired 2020-01-01")
+
+    def test_a_malformed_day_is_named(self) -> None:
+        self.leaf("expires: soon")
+        self.check("is not a YYYY-MM-DD date")
+
+    def test_a_superseded_leaf_is_skipped(self) -> None:
+        self.leaf("status: superseded\nsuperseded_by: L-0001\nexpires: 2020-01-01")
+        self.assert_passes("check", "--only", "verified")
+
+
 class VerifiedHistory(Base):
     """A leaf with no commit history is named, not left in the summary count alone.
 
