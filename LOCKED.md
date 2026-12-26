@@ -167,6 +167,14 @@ pattern file the host edited is shown as a difference and kept unless `--force`;
 **No network decides a check.** The notice is printed after the report on stderr, asks at most once a day, is off
 in CI, in the hooks and with `AGCX_NO_UPDATE_CHECK`, and fails silently.
 
+## what a live session showed
+
+Claude Code 2.1.352, headless, on a repo made by `agcx init --hooks`, 2026-12-26: the session-start and after-edit
+hooks and the load log worked, the three skills were listed, `context-wrap` wrote the handoff and journal, and the
+MCP `status` and `check` tools answered.
+
+**Not seen:** `InstructionsLoaded` logging, `context-audit`, any Copilot wiring, and `ADOPT.md` followed by hand.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
