@@ -22,10 +22,9 @@ Two timing rules, which cannot be deferred to a later turn:
 - **a `HANDOFF.md` is rewritten whole, never appended.** A snapshot that has to be appended to is a journal,
   and a journal is what a snapshot replaces.
 
-**The prompt is the intent, and it outranks any plan you wrote.** An ordering, grouping or scope the prompt
-gives is followed as given; when a plan and the prompt conflict, say so in one line and do what the prompt
-says - do not re-derive the split or write a new plan leaf to justify it. A question is a scope of its own:
-answer it and report adjacent findings; never turn it into an unasked change.
+**A plan serves the request and never outranks it.** Before acting on a new instruction, compare it with the
+`goal:` of the active plan: if it changes the plan, update the plan and say so, then act; if that is unclear or
+costly to undo, ask. A question is answered, not turned into a change.
 
 Nothing durable goes in the chat or the commit message. The read order and the stop point are in the entry
 file; the full rules are `context/README.md`.

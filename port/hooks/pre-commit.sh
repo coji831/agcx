@@ -1,5 +1,5 @@
 #!/bin/sh
-# EXAMPLE ONLY - copy to .git/hooks/pre-commit and chmod +x. Nothing here is installed by adopting the tree.
+# Memory-tree gates before a commit. `agcx init --pre-commit` installs this as .git/hooks/pre-commit.
 #
 # Intent: gate the commit. The structural defects a memory tree can ship are exactly the ones invisible in
 # review - a register row with no folder, a leaf no index names, a citation that resolves to nothing - and
@@ -14,4 +14,5 @@ if [ ! -f scripts/contextctl.py ]; then
   exit 0
 fi
 
-AGCX_NO_UPDATE_CHECK=1 python scripts/contextctl.py check
+python=$(command -v python || command -v python3)
+AGCX_NO_UPDATE_CHECK=1 "$python" scripts/contextctl.py check

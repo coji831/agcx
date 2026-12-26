@@ -195,6 +195,21 @@ are gone. The project is `agcx`; `context/`, `context.config.json` and `scripts/
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
+## 2.1.0 - a plan has a life
+
+The failing case: a host with many plans marked active at once, an instruction that differed from the plan, and an
+agent that followed the plan. "The prompt is the intent" let an instruction past it and left the plan as it was.
+
+- **Rules:** an active plan carries `goal:` and `owner:`; a new instruction is reconciled with the goal before the
+  agent acts, asking only when unclear or costly to undo; a touched plan is closed at wrap-up.
+- **Gate `plans`** (the eleventh, opt-in, always advisory): unowned, unanchored, unnamed or old active plans.
+- **Commands:** `contextctl.py new-topic`; a run from a subfolder finds the tree; a note value is one line.
+- **Install:** `upgrade --harness` and `--hooks` add later; existing hook settings are merged; dropped files are named.
+- **Removed:** `init --ci`, the PowerShell pre-commit copy, three tool caches in `.gitignore`, the four seeded rules.
+
+**Changes behaviour on upgrade:** `context/README.md`, the rules block and the entry block are replaced where
+unedited, and every existing active plan without a goal is reported. To upgrade: `agcx upgrade`, then `--apply`.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

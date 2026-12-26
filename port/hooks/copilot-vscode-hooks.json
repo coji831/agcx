@@ -1,5 +1,5 @@
 {
-  "_comment": "EXAMPLE ONLY - a shape to adapt. Copy to <repo>/.github/hooks/memory.json (hooks are a preview feature). UNVERIFIED: no real session has run this file; the docs read did not state the payload's file-path field or how session-start output reaches the model. agentStop is carried from the earlier sample and is UNVERIFIED too.",
+  "_comment": "Memory-tree hooks for Copilot (hooks are a preview feature). UNVERIFIED: no real session has run this file; the docs read did not state the payload's file-path field or how session-start output reaches the model. agentStop is carried from the earlier sample and is UNVERIFIED too.",
   "version": 1,
   "hooks": {
     "sessionStart": [

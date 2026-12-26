@@ -177,7 +177,7 @@ grep instead of a silent empty rule file.
 
 ## The gate set, decided elsewhere
 
-**`GATES.md` holds it**, and `skeleton/scripts/contextctl.py` runs it: four gates block on `check`, five more
+**`GATES.md` holds it**, and `skeleton/scripts/contextctl.py` runs it: four gates block on `check`, six more
 on `check --all`, and `installed` guards the install this document describes. A host's **own** rules attach
 through `extra_checks` (`"module:function"`, resolved from the host's `scripts/`) and run under the same
 `--all`, which is how a repo keeps the checks it wrote for itself. This file decides what lands

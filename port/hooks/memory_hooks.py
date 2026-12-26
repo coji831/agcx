@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EXAMPLE hook handler - copy to scripts/memory_hooks.py. Nothing here is installed by adopting the tree.
+"""Session hooks for the memory tree. `agcx init --hooks` installs this as scripts/memory_hooks.py.
 
 Reads the harness's JSON payload on stdin. Stdlib only.
 

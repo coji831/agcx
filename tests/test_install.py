@@ -124,6 +124,25 @@ class Upgrade(Host):
         self.agcx("init", "--harness", "claude")
         self.assertIn("nothing to change", self.agcx("upgrade"))
 
+    def test_an_agent_and_hooks_can_be_added_later(self) -> None:
+        self.put(".claude/settings.json", '{"permissions": {"allow": []}}\n')
+        self.agcx("init", "--harness", "copilot")
+        self.put(".git/hooks/pre-commit.ps1", "old\n")
+        out = self.agcx("upgrade", "--harness", "claude", "--hooks", "--apply")
+        self.assertIn("dropped  .git/hooks/pre-commit.ps1", out)
+        settings = json.loads(self.read(".claude/settings.json"))
+        self.assertIn("permissions", settings)
+        self.assertIn("SessionStart", settings["hooks"])
+        self.assertTrue((self.repo / "scripts/memory_hooks.py").is_file())
+        self.assertTrue((self.repo / ".claude/rules/context.md").is_file())
+        self.assertIn(".claude/skills/context-wrap/SKILL.md", self.read(".github/skills/context-wrap/SKILL.md"))
+        self.assertIn("write 0 files", self.agcx("upgrade", "--hooks"))
+
+    def test_a_host_gets_no_tool_settings_of_another(self) -> None:
+        self.agcx("init", "--harness", "claude", "--pre-commit")
+        self.assertNotIn("ruff", self.read(".gitignore"))
+        self.assertFalse((self.repo / ".github/workflows").exists())
+
     def test_a_host_without_rule_shells_is_not_told_one_is_missing(self) -> None:
         self.agcx("init", "--harness", "claude")
         config = json.loads(self.read("context.config.json"))
@@ -145,6 +164,9 @@ class Upgrade(Host):
             self.assertEqual(note(topic), 2, topic)
         self.assertEqual(sorted(self.repo.rglob("JOURNEY.md")), [journey])
         self.assertEqual(note("demo"), 0)
+        forged = subprocess.run([sys.executable, "../../../scripts/contextctl.py", "note", "--topic", "demo",
+                                 "--did", "x\n### J-9999"], cwd=journey.parent, capture_output=True, env=ENV)
+        self.assertEqual(forged.returncode, 2, "found the root from inside the tree, and refused two lines")
         body = journey.read_bytes()
         self.assertEqual(body.count(b"\r\n"), body.count(b"\n"))
 

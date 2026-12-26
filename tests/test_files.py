@@ -55,6 +55,15 @@ class FileList(unittest.TestCase):
         out = subprocess.run([sys.executable, str(RUNNER), "--version"], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.stdout.strip(), f"contextctl {version}", out.stderr)
 
+    def test_known_hashes_cover_what_ships_now(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from agcx.content import digest, entry_block
+        known = json.loads((ROOT / "known.json").read_text(encoding="utf-8"))
+        for name, values in known.items():
+            body = (ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
+            body = entry_block(body) if name == "skeleton/AGENTS.md" else body
+            self.assertIn(digest(body), values, f"{name}: run python tools/known_hashes.py")
+
     def test_the_documented_install_lines_pin_this_release(self) -> None:
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         for name in ("README.md", "ADOPT.md"):

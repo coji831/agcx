@@ -31,7 +31,7 @@ touch earns its `id:`, its `brief:` and its index row in that same turn*.
 The rule is cheaper than a booked migration pass, and it survives the sessions that were never planned.
 
 **A host with no `context/` can be installed by command** run
-`uvx --from git+https://github.com/coji831/agcx@v2.0.1 agcx init --repo <repo>`, with `--dry-run` to see the writes first. The steps below are the same work by hand, and the only route for a
+`uvx --from git+https://github.com/coji831/agcx@v2.1.0 agcx init --repo <repo>`, with `--dry-run` to see the writes first. The steps below are the same work by hand, and the only route for a
 host that already has a tree of its own.
 
 ## Step 2 - copy the memory, the gate runner, and its config
@@ -47,7 +47,7 @@ already has one does the merge in the last section instead of this copy. Do **no
 step 5, because an add-on host already has one and a blind copy would overwrite it.
 
 `scripts/contextctl.py` and `context.config.json` are what make the copy checkable, and they are inert until
-invoked. The config already points at the host's own `context/` and names the four rule files in `shells`,
+invoked. The config already points at the host's own `context/` and names the three rule files in `shells`,
 so `check --only installed` fails until step 6 fills them - that failure is the install check, not a fault.
 Copy neither, and the tree is memory with no gates; say so once rather than leaving it to be discovered.
 
@@ -87,6 +87,8 @@ has.**
 cp <scaffold>/skeleton/AGENTS.md <repo>/
 ```
 
+**Fresh memory, existing `CLAUDE.md`:** append the block of `skeleton/AGENTS.md` to it and copy no `AGENTS.md`.
+
 **Fresh host, Claude Code** - **rename, do not copy**: `git mv AGENTS.md CLAUDE.md` after copying it. The
 copy must be tracked before it can be renamed, so commit it first - an untracked copy fails with
 `fatal: not under version control`. On a host with no commit yet, rename it with a plain
@@ -116,7 +118,7 @@ rather than waiting for the diff to be read.
 that is absent: a rule for an absent harness is cost with no reader.
 
 **Then trim `shells` in `context.config.json` to what you copied - this is not optional.** The shipped config
-names all four paths, and `installed` fails on a path that is named but absent, so a literal install reports
+names all three paths, and `installed` fails on a path that is named but absent, so a literal install reports
 `.cursor/rules/context.mdc: named in shells, absent` on a correct tree. Delete those entries, keep
 `port_target` pointing at the file you filled, and the install check passes.
 
@@ -125,6 +127,7 @@ thirteenth file to the frozen `context/`; the root `AGENTS.md` already tells it 
 writing.
 
 **Name the port target** - **the highest-ranked harness present**; a declared primary is recorded and overrides that only on an explicit owner decision.
+The line goes in the body, below the frontmatter, where the `PORT:` marker was.
 Every shell you fill - the port target's and each pointing one - also carries its own `ported: <YYYY-MM-DD>`
 line: the date of the copy, which is how a human ranks it against the block, and the `ported` gate fails
 without it.

@@ -36,7 +36,7 @@ from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
-__version__ = "2.0.1"  # the release this copy came from; a test holds it equal to VERSION
+__version__ = "2.1.0"  # the release this copy came from; a test holds it equal to VERSION
 
 FAN_OUT = 10
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -80,6 +80,7 @@ DEFAULTS = {
               "deny_file": ".leaks-deny.txt", "marker": "leaks:ok", "allow": []},
     "leaf_pattern": LEAF_PATTERN,
     "briefs": {"threshold": 0.82},
+    "plans": {"stale_days": 30},
     "artefacts": {
         "README.md": {"max_lines": 80,
                       "over": "move the detail to a leaf and let the entry name it"},
@@ -1233,6 +1234,70 @@ def gate_leaks(ctx: Ctx) -> Result:
     return Result(gate, findings, files, detail)
 
 
+def head_fields(text: str) -> dict[str, str]:
+    """`status`, `owner` and `goal` from a file's frontmatter, or from its first two lines."""
+    lines = text.lstrip("\ufeff").splitlines()
+    if lines[:1] == ["---"]:
+        end = next((i for i, line in enumerate(lines[1:], 1) if line == "---"), len(lines))
+        lines = lines[1:end]
+    else:
+        lines = lines[:2]
+    found = re.findall(r"(?m)^(status|owner|goal):[ \t]*(.*)$", "\n".join(lines))
+    return {key: value.strip().strip("\"'") for key, value in found}
+
+
+def now_section(text: str) -> str:
+    found = re.search(r"(?ms)^##[ \t]+Now[ \t]*$(.*?)(?=^##[ \t]|\Z)", text)
+    return found.group(1) if found else ""
+
+
+def gate_plans(ctx: Ctx) -> Result:
+    """Every `status: active` file is a plan an agent will act on, so it must be owned, anchored and current.
+
+    Always advisory on its own: a tree that predates it has many such files, and only their owner can say
+    which are finished. It sees shape and age, never whether a plan is wrong.
+    """
+    gate = "plans"
+    if not ctx.topics_dir.is_dir():
+        return zero(gate, ctx.rel(ctx.topics_dir), "active plans", exists=False)
+    stale_days = int((ctx.cfg.get("plans") or {}).get("stale_days", 30))
+    dated = not git_shallow(ctx.root)
+    findings: list[Finding] = []
+    owners: dict[str, str] = {}
+    count = 0
+    for topic in ctx.topics:
+        handoff = ctx.read(topic.dir / "HANDOFF.md")
+        for path in sorted(topic.dir.rglob("*.md")):
+            text = ctx.read(path) or ""
+            fields = head_fields(text)
+            if fields.get("status") != "active":
+                continue
+            count += 1
+            where = ctx.rel(path)
+
+            def report(message: str) -> None:
+                findings.append(Finding(gate, where, None, message, advisory=True))
+
+            owner = fields.get("owner", "")
+            if not owner:
+                report("active with no `owner:`; close it (done, superseded, parked) or say who holds it")
+            elif owner in owners:
+                report(f'"{owner}" already holds {owners[owner]}; one active plan per owner')
+            else:
+                owners[owner] = where
+            if not fields.get("goal"):
+                report("active with no `goal:`; a new instruction has nothing to be compared with")
+            if handoff is not None:
+                now = now_section(handoff)
+                ident = re.search(r"(?m)^id:[ \t]*(\S+)", text)
+                if not any(name and name in now for name in (path.name, path.stem, ident and ident.group(1))):
+                    report("active but not named in this topic's HANDOFF.md `## Now`")
+            changed = git_date(ctx.root, where) if dated and stale_days > 0 else None
+            if changed and (date.today() - date.fromisoformat(changed)).days > stale_days:
+                report(f"active and unchanged since {changed} (over {stale_days} days); close it or update it")
+    return Result(gate, findings, count, f"{count} active plans")
+
+
 def gate_ported(ctx: Ctx) -> Result:
     gate = "ported"
     findings = []
@@ -1310,6 +1375,7 @@ CHECKS = [
     ("caps", gate_caps, "default"),
     ("briefs", gate_briefs, "opt-in"),
     ("verified", gate_verified, "opt-in"),
+    ("plans", gate_plans, "opt-in"),
     ("pointers", gate_pointers, "opt-in"),
     ("leaks", gate_leaks, "opt-in"),
     ("ported", gate_ported, "opt-in"),
@@ -1405,8 +1471,58 @@ def select(cfg: dict, args) -> tuple[list[str], list[str]]:
     return [name for name in chosen if name not in disabled], disabled
 
 
+def find_root(start: Path) -> Path:
+    """The nearest folder upward that holds a tree, without leaving the repository."""
+    for folder in (start, *start.parents):
+        if (folder / "context.config.json").is_file() or (folder / "context/topics/INDEX.md").is_file():
+            return folder
+        if (folder / ".git").exists():
+            break
+    return start
+
+
+def command_new_topic(root: Path, args: argparse.Namespace) -> int:
+    """Create a topic folder, its README and handoff, and its register row, in one step."""
+    try:
+        cfg, problems = load_config(root, args.config)
+    except json.JSONDecodeError as error:
+        print(f"error: context.config.json is not valid JSON: {error}", file=sys.stderr)
+        return 2
+    topic, covers = (args.topic or "").strip(), (args.covers or "").strip()
+    index = root / cfg["index_of_topics"]
+    folder = root / cfg["topics_dir"] / topic
+    error = next(iter(problems), None)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", topic):
+        error = "new-topic needs --topic <folder name>: letters, digits, dot, dash or underscore"
+    elif not covers or "\n" in covers or "|" in covers:
+        error = "new-topic needs --covers <one line, without a pipe>"
+    elif folder.exists():
+        error = f"{cfg['topics_dir']}/{topic}/ already exists"
+    elif not index.is_file():
+        error = f"no topic register at {cfg['index_of_topics']}"
+    if error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    today = date.today().isoformat()
+    raw = index.read_bytes()
+    newline = "\r\n" if b"\r\n" in raw else "\n"
+    folder.mkdir(parents=True)
+    (folder / "README.md").write_text(
+        f"# {topic}\n\nVerified: {today}\n\n{covers}\n\n## Leaves\n\n| Leaf | What it answers |\n| --- | --- |\n",
+        encoding="utf-8", newline=newline)
+    (folder / "HANDOFF.md").write_text(f"Written {today}\n\n## Now\n\n1. {covers}\n", encoding="utf-8",
+                                       newline=newline)
+    lines = index.read_text(encoding="utf-8").rstrip("\n").split("\n")
+    rows = [number for number, line in enumerate(lines) if line.startswith("|")]
+    row = f"| `{cfg['topics_dir'].rstrip('/')}/{topic}/` | {covers} | {today} |"
+    lines.insert(rows[-1] + 1 if rows else len(lines), row)
+    index.write_text("\n".join(lines) + "\n", encoding="utf-8", newline=newline)
+    print(f"created {cfg['topics_dir']}/{topic}/ and its register row")
+    return 0
+
+
 def command_note(root: Path, args: argparse.Namespace) -> int:
-    """Append one journey entry to one topic's JOURNEY.md - the only command that writes."""
+    """Append one journey entry to one topic's JOURNEY.md."""
     try:
         cfg, problems = load_config(root, args.config)
     except json.JSONDecodeError as error:
@@ -1436,6 +1552,10 @@ def command_note(root: Path, args: argparse.Namespace) -> int:
     if len(did) > NOTE_DID_MAX:
         print(f"error: `did` is {len(did)} chars, over the {NOTE_DID_MAX}-char limit - this is a note, "
               "not a leaf: move the detail into a leaf and let `produced` point at it", file=sys.stderr)
+        return 2
+    values = [did, args.expect or "", args.observed or "", *(args.produced or []), *(args.refs or [])]
+    if any(len(value.strip().splitlines()) > 1 for value in values):
+        print("error: each note value is one line; a new line could forge another entry", file=sys.stderr)
         return 2
     path = folder / "JOURNEY.md"
     existing = path.read_text(encoding="utf-8") if path.exists() else JOURNEY_HEADER
@@ -1575,18 +1695,20 @@ def report_exit(code: int) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contextctl",
                                      description="Run the gates in GATES.md over an agcx tree.")
-    parser.add_argument("command", nargs="?", default="check", choices=["check", "note", "check-update"],
-                        help="check (default) runs the gates; note appends a journey entry; check-update asks for a newer release")
+    parser.add_argument("command", nargs="?", default="check", choices=["check", "note", "new-topic", "check-update"],
+                        help="check (default) runs the gates; note appends a journey entry; new-topic creates a topic and its register row; "
+                             "check-update asks for a newer release")
     parser.add_argument("--all", action="store_true", help="run the opt-in gates too")
     parser.add_argument("--only", action="append", metavar="GATE", help="run only this gate (repeatable)")
     parser.add_argument("--skip", action="append", metavar="GATE", help="leave this gate out (repeatable)")
     parser.add_argument("--warn", action="store_true", help="print every finding and exit 0")
     parser.add_argument("--base", metavar="REF",
                         help="report only findings the tree at this git ref did not have; each one blocks")
-    parser.add_argument("--root", default=None, help="tree root (default: current directory)")
+    parser.add_argument("--root", default=None, help="tree root (default: the nearest tree at or above here)")
     parser.add_argument("--config", default=None, help="path to context.config.json")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
-    parser.add_argument("--topic", help="with note: the topic folder under topics_dir")
+    parser.add_argument("--topic", help="with note or new-topic: the topic folder under topics_dir")
+    parser.add_argument("--covers", help="with new-topic: one line on what the topic covers")
     parser.add_argument("--did", help="with note: one sentence on what happened this turn")
     parser.add_argument("--produced", action="append", metavar="ID",
                         help="with note: what the turn produced (repeatable)")
@@ -1600,7 +1722,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check-update":
         return command_check_update()
 
-    root = Path(args.root).resolve() if args.root else Path.cwd().resolve()
+    root = Path(args.root).resolve() if args.root else find_root(Path.cwd().resolve())
+    if args.command == "new-topic":
+        return command_new_topic(root, args)
     if args.command == "note":
         return command_note(root, args)
     try:
