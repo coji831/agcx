@@ -62,6 +62,15 @@ The memory-tree skeleton, the stdlib runner and its gates, the harness ports and
 
 **No gate and no lock.** It is a written rule; a claim reaches another clone only once committed and merged.
 
+## hooks that do something
+
+| Was | Is |
+| --- | --- |
+| no Claude Code sample; session start ran the `brief` stub | `memory_hooks.py` plus Claude and Copilot wiring: `## Now` at start, gates after a write under `context/`, a load log |
+| nothing showed what a session loaded | `.context-loads.log`, where a host wires it |
+
+**After the write, not before:** the gates read files on disk. **Opt-in**, installed by nobody. No new gate.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

@@ -24,6 +24,24 @@ Decide *what* you want before *where*: these four are harness-independent and su
 `--warn` exists because a gate that behaves the same whether it is advisory or blocking is a gate someone
 disables: the soft version is a one-word change at the call site, not a second script.
 
+## The ready-made handler
+
+`memory_hooks.py` is one stdlib script for the three things a harness event is good for. Copy it to
+`scripts/memory_hooks.py`, then copy the wiring: `claude-settings.json` into `.claude/settings.json` (merge the
+`hooks` key if the file exists), or `copilot-vscode-hooks.json` to `.github/hooks/`.
+
+| Action | Fires | Does | Blocks? |
+| --- | --- | --- | --- |
+| `session-start` | a session starts | prints each topic handoff's `## Now`, at most 40 lines | no |
+| `after-edit` | after a write | under `context/`, runs `check`; exit 2 hands the findings to the agent | the write already happened |
+| `log-load` | a rule file loads, or a file is read | appends it to `.context-loads.log` - add that name to `.gitignore` | no |
+
+The load log answers what no gate can: whether the read order was followed.
+
+**UNVERIFIED:** the script is tested with sample payloads; neither wiring file has been observed in a real
+session. The event names and exit code 2 come from each vendor's hook documentation, read 2026-12-26. Copilot's
+file-path field was not stated there, so its `after-edit` may do nothing until you confirm the payload.
+
 ## What each level costs
 
 | Level | You gain | You give up |
