@@ -14,5 +14,6 @@ if (-not (Test-Path 'scripts/contextctl.py')) {
     exit 0
 }
 
+$env:AGCX_NO_UPDATE_CHECK = '1'
 python scripts/contextctl.py check
 exit $LASTEXITCODE

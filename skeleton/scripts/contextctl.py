@@ -29,11 +29,14 @@ import shutil
 import tempfile
 import subprocess
 import sys
+import time
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
+
+__version__ = "2.0.0"  # the release this copy came from; a test holds it equal to VERSION
 
 FAN_OUT = 10
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1489,11 +1492,90 @@ def findings_at(root: Path, ref: str, cfg: dict, names: list[str], extras: list)
         return [finding for result in results for finding in result.findings]
 
 
+# A newer release is announced after a report, never inside one: nothing a gate decides depends on the network.
+UPDATE_SOURCE = "https://github.com/coji831/agcx"
+UPDATE_EVERY = 24 * 60 * 60
+
+
+def update_source() -> str:
+    return os.environ.get("AGCX_UPDATE_URL") or UPDATE_SOURCE
+
+
+def release_number(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
+
+
+def latest_release(force: bool = False) -> str | None:
+    """The newest `vX.Y.Z` tag, "" when there is none, None when the source could not be asked. Cached a day."""
+    base = os.environ.get("AGCX_CACHE_DIR")
+    if not base:
+        home = os.environ.get("LOCALAPPDATA") if sys.platform == "win32" else os.environ.get("XDG_CACHE_HOME")
+        base = str(Path(home or Path.home() / ".cache") / "agcx")
+    cache, now = Path(base) / "update.json", time.time()
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        if not force and saved["source"] == update_source() and 0 <= now - saved["at"] < UPDATE_EVERY:
+            return saved["latest"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    found = None
+    try:
+        done = subprocess.run(["git", "ls-remote", "--tags", "--refs", update_source()], capture_output=True,
+                              text=True, timeout=3, stdin=subprocess.DEVNULL,
+                              env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        if done.returncode == 0:
+            tags = [tuple(map(int, m.groups())) for m in re.finditer(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$",
+                                                                     done.stdout, re.M)]
+            found = ".".join(map(str, max(tags))) if tags else ""
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:  # a failure is cached too, so being offline costs the timeout once a day
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"source": update_source(), "at": now, "latest": found}), encoding="utf-8")
+    except OSError:
+        pass
+    return found
+
+
+def update_message(newer: str, have: str = __version__) -> str:
+    return (f"agcx {newer} is available; this tree runs {have}. Tell the user and suggest upgrading; do not "
+            f"upgrade without their approval.\n  preview: uvx --from git+{update_source()}@v{newer} agcx upgrade\n"
+            f"  apply:   the same command with --apply")
+
+
+def update_notice(have: str = __version__) -> str | None:
+    if os.environ.get("CI") or os.environ.get("AGCX_NO_UPDATE_CHECK"):
+        return None
+    newer = latest_release()
+    return update_message(newer, have) if newer and release_number(newer) > release_number(have) else None
+
+
+def command_check_update() -> int:
+    """Ask now. 0 up to date, 2 a newer release, 1 could not ask."""
+    newer = latest_release(force=True)
+    if newer is None:
+        print(f"contextctl {__version__}: could not reach {update_source()}")
+        return 1
+    if newer and release_number(newer) > release_number(__version__):
+        print(update_message(newer))
+        return 2
+    print(f"contextctl {__version__} is up to date")
+    return 0
+
+
+def report_exit(code: int) -> int:
+    notice = update_notice()
+    if notice:
+        sys.stdout.flush()
+        print(notice, file=sys.stderr)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contextctl",
                                      description="Run the gates in GATES.md over an agcx tree.")
-    parser.add_argument("command", nargs="?", default="check", choices=["check", "note"],
-                        help="check (default) runs the gates; note appends a journey entry")
+    parser.add_argument("command", nargs="?", default="check", choices=["check", "note", "check-update"],
+                        help="check (default) runs the gates; note appends a journey entry; check-update asks for a newer release")
     parser.add_argument("--all", action="store_true", help="run the opt-in gates too")
     parser.add_argument("--only", action="append", metavar="GATE", help="run only this gate (repeatable)")
     parser.add_argument("--skip", action="append", metavar="GATE", help="leave this gate out (repeatable)")
@@ -1511,7 +1593,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--observed", help="with note: what was observed")
     parser.add_argument("--refs", action="append", metavar="PATH",
                         help="with note: a reference (repeatable)")
+    parser.add_argument("--version", action="version", version=f"contextctl {__version__}")
     args = parser.parse_args(argv)
+
+    if args.command == "check-update":
+        return command_check_update()
 
     root = Path(args.root).resolve() if args.root else Path.cwd().resolve()
     if args.command == "note":
@@ -1611,7 +1697,7 @@ def main(argv: list[str] | None = None) -> int:
             "exit": 1 if blocking else 0,
         }
         print(json.dumps(payload, indent=2))
-        return 1 if blocking else 0
+        return report_exit(1 if blocking else 0)
 
     for result in results:
         status = "ok" if not result.findings else ("FAIL" if not result.advisory else "warn")
@@ -1623,7 +1709,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{blocking} blocking {noun}; {ran_text}; "
           f"{advisory_findings} advisory; disabled: {', '.join(disabled) if disabled else 'none'}"
           + (f"; {hidden} already at {args.base}" if args.base else ""))
-    return 1 if blocking else 0
+    return report_exit(1 if blocking else 0)
 
 
 if __name__ == "__main__":

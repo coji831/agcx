@@ -14,4 +14,4 @@ if [ ! -f scripts/contextctl.py ]; then
   exit 0
 fi
 
-python scripts/contextctl.py check
+AGCX_NO_UPDATE_CHECK=1 python scripts/contextctl.py check

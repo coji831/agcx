@@ -86,7 +86,7 @@ def after_edit(root: Path, payload: dict) -> int:
         capture_output=True,
         encoding="utf-8",
         errors="replace",
-        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        env={**os.environ, "PYTHONIOENCODING": "utf-8", "AGCX_NO_UPDATE_CHECK": "1"},
     )
     if done.returncode == 0:
         return 0

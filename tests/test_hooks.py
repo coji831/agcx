@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+os.environ["AGCX_NO_UPDATE_CHECK"] = "1"  # no test asks the network for a release
 REPO = Path(__file__).resolve().parents[1]
 
 

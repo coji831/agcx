@@ -34,9 +34,12 @@ disables: the soft version is a one-word change at the call site, not a second s
 
 The load log answers what no gate can: whether the read order was followed.
 
-**UNVERIFIED:** the script is tested with sample payloads; neither wiring file has been observed in a real
-session. The event names and exit code 2 come from each vendor's hook documentation, read 2026-12-26. Copilot's
-file-path field was not stated there, so its `after-edit` may do nothing until you confirm the payload.
+**Observed** in a headless Claude Code 2.1.352 session, 2026-12-26: `session-start` handed over `## Now`,
+`after-edit` returned the findings for a bad leaf, and `log-load` recorded a file read.
+
+**UNVERIFIED:** `InstructionsLoaded` wrote nothing to the log in that session, and the Copilot wiring has not run in a
+real session. Copilot's file-path field was not stated in its documentation, so its `after-edit` may do nothing until
+you confirm the payload.
 
 ## What each level costs
 

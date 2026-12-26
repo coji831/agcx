@@ -138,6 +138,53 @@ must remove that line; a host listing the Windsurf path in `shells` keeps its ow
 `context/`, `context.config.json` and `scripts/contextctl.py` keep their names, so no host changes. Entries
 above this one keep the old name.
 
+## the file list is data
+
+| Was | Is |
+| --- | --- |
+| what install copies where was written only in prose | `files.json` lists every shipped file with its destination and kind |
+| a host's copy of the runner could not say which release it was | `__version__` and `--version` |
+
+**Kinds:** owned, shared, seed, skip. A test fails when the list, the tree and `VERSION` disagree. `MANIFEST.md`
+stays the explanation; the list is what a program reads.
+
+## install and upgrade are a command
+
+| Was | Is |
+| --- | --- |
+| install was a person following `ADOPT.md`; there was no upgrade | `agcx init` and `agcx upgrade`, stdlib only, reading `files.json` |
+
+**Nothing a host wrote is overwritten.** `init` only creates and appends. `upgrade` previews unless `--apply`; a
+pattern file the host edited is shown as a difference and kept unless `--force`; memory and config are never written.
+`.agcx.json` in the host records what was written, and `known.json` covers hosts installed by hand.
+
+## a new release is announced
+
+| Was | Is |
+| --- | --- |
+| a host learned of a release only by looking; "no network in a check" | a notice after the report, `check-update`, and an MCP server with `check`, `status`, `check_update` |
+
+**No network decides a check.** The notice is printed after the report on stderr, asks at most once a day, is off
+in CI, in the hooks and with `AGCX_NO_UPDATE_CHECK`, and fails silently.
+
+## what a live session showed
+
+Claude Code 2.1.352, headless, on a repo made by `agcx init --hooks`, 2026-12-26: the session-start and after-edit
+hooks and the load log worked, the three skills were listed, `context-wrap` wrote the handoff and journal, and the
+MCP `status` and `check` tools answered.
+
+**Not seen:** `InstructionsLoaded` logging, `context-audit`, any Copilot wiring, and `ADOPT.md` followed by hand.
+
+## 2.0.0 - agcx, installable
+
+The sections from *what nothing had run is cut* to *what a live session showed*, above, plus a package.
+
+**Breaking:** `contextctl brief` and `check`'s flag for it, the Windsurf shell and the Cursor and Codex hook samples
+are gone. The project is `agcx`; `context/`, `context.config.json` and `scripts/contextctl.py` keep their names.
+
+**New:** `uvx --from git+<repo>@v2.0.0 agcx init | upgrade | check-update | mcp`. A host with a tree upgrades with
+`agcx upgrade`, then `agcx upgrade --apply`; delete any call to `brief` first.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

@@ -22,7 +22,7 @@ because you read this file whether or not you read that one.
 5. **Docs are the API.** A false sentence is a bug, so fixing it is a PATCH; new guidance is MINOR; changing what
    a document promises is MAJOR. A tag is immutable - corrections are a new tag. Release notes are a section of
    `LOCKED.md`, never text typed into the release UI.
-6. **Scope.** Stdlib only, one runner file, no network in a check. No drive-by rewording of prose. One claim per
+6. **Scope.** Stdlib only, one runner file, no network decides a check. No drive-by rewording of prose. One claim per
    pull request.
 7. **The second time a class of defect ships, it becomes a gate - not a stronger reminder.**
 
