@@ -106,6 +106,18 @@ byte budget and no generated briefing; those rulings stand.
 
 **No gate.** `UNVERIFIED:` no session has been compared with and without it.
 
+## 1.5.0 - plan claims, hooks and freshness
+
+The six sections from *One agent, one plan* to *a wrap-up has an order*, above. New guidance and optional keys; no
+promise of 1.4.0 is changed. To upgrade a host, replace `scripts/contextctl.py` and `context/README.md`; the
+640-character `MEMORY.md` entry cap applies only if the host adds `max_entry_chars` to its own config.
+
+Checked before the tag: the tests and `check --all`, and the copy, entry-file, shell and skill steps of
+`ADOPT.md` scripted for a Claude host in an empty directory, where `--only installed` passed.
+
+Not verified: the runbook was not followed by hand, neither hook wiring has run in a real Claude Code or
+Copilot session, and `context-wrap` has not been tried in one.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
