@@ -37,7 +37,7 @@ The load log answers what no gate can: whether the read order was followed.
 **Observed** in a headless Claude Code 2.1.352 session, 2026-12-26: `session-start` handed over `## Now`,
 `after-edit` returned the findings for a bad leaf, and `log-load` recorded a file read.
 
-**UNVERIFIED:** `InstructionsLoaded` wrote nothing to the log in that session, and the Copilot wiring has not run in a
+**UNVERIFIED:** `InstructionsLoaded` did not fire in two such sessions (2026-12-26), and the Copilot wiring has not run in a
 real session. Copilot's file-path field was not stated in its documentation, so its `after-edit` may do nothing until
 you confirm the payload.
 

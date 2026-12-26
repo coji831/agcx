@@ -194,18 +194,52 @@ class CleanTree(Base):
         code, out = self.tree.run("check", "--all")
         self.assertEqual(code, 0, out)
         self.assertIn("0 blocking findings", out)
-        self.assertIn("10 of 10 gates ran", out)
+        self.assertIn("11 of 11 gates ran", out)
 
     def test_default_run_is_the_four(self) -> None:
         code, out = self.tree.run("check")
         self.assertEqual(code, 0, out)
-        self.assertIn("5 of 10 gates ran", out)
+        self.assertIn("5 of 11 gates ran", out)
         self.assertNotIn("briefs", out)
 
     def test_run_writes_nothing(self) -> None:
         before = self.tree.digest()
         self.tree.run("check", "--all")
         self.assertEqual(before, self.tree.digest())
+
+
+class Plans(Base):
+    def plan(self, head: str) -> None:
+        self.tree.write("context/topics/widget/plan.md", f"---\n{head}---\n\n# plan\n")
+
+    def run_plans(self) -> str:
+        code, out = self.tree.run("check", "--only", "plans")
+        self.assertEqual(code, 0, "advisory: it never fails a run by itself\n" + out)
+        return out
+
+    def test_an_unowned_unanchored_unnamed_plan_is_reported(self) -> None:
+        self.plan("status: active\n")
+        out = self.run_plans()
+        for needle in ("no `owner:`", "no `goal:`", "not named in this topic's HANDOFF.md"):
+            self.assertIn(needle, out)
+
+    def test_an_owner_holds_one_plan(self) -> None:
+        self.plan("status: active\nowner: a\ngoal: g\n")
+        self.tree.write("context/topics/widget/other.md", "---\nstatus: active\nowner: a\ngoal: h\n---\n")
+        self.assertIn('"a" already holds', self.run_plans())
+
+    def test_a_closed_plan_is_not_counted(self) -> None:
+        self.plan("status: done\n")
+        self.assertIn("0 active plans", self.run_plans())
+
+
+class NewTopic(Base):
+    def test_it_creates_a_topic_the_gates_accept(self) -> None:
+        code, out = self.tree.run("new-topic", "--topic", "pricing", "--covers", "how prices are set")
+        self.assertEqual(code, 0, out)
+        self.assert_passes("check")
+        for name, covers in (("../up", "x"), ("pricing", "x"), ("other", "a | b")):
+            self.assertEqual(self.tree.run("new-topic", "--topic", name, "--covers", covers)[0], 2, name)
 
 
 class Register(Base):
@@ -1450,7 +1484,7 @@ class ExtraChecks(Base):
         code, out = self.tree.run("check", "--all")
         self.assertEqual(code, 0, out)
         self.assertIn("extra:host_checks.clean", out)
-        self.assertIn("11 of 11 gates ran", out)
+        self.assertIn("12 of 12 gates ran", out)
 
     def test_it_runs_only_with_all(self) -> None:
         self.module('def clean(root, cfg):\n    return ["should not run"]\n')
@@ -1458,13 +1492,13 @@ class ExtraChecks(Base):
         code, out = self.tree.run("check")
         self.assertEqual(code, 0, out)
         self.assertNotIn("extra:", out)
-        self.assertIn("5 of 10 gates ran", out)
+        self.assertIn("5 of 11 gates ran", out)
 
     def test_zero_extras_keeps_the_denominator(self) -> None:
         self.configured()
         code, out = self.tree.run("check", "--all")
         self.assertEqual(code, 0, out)
-        self.assertIn("10 of 10 gates ran", out)
+        self.assertIn("11 of 11 gates ran", out)
 
     def test_a_missing_module_is_a_finding_not_a_traceback(self) -> None:
         self.configured("nowhere:policy")
@@ -1565,7 +1599,7 @@ class Cli(Base):
         self.assertEqual(code, 0, out)
         payload = json.loads(out)
         self.assertEqual(payload["exit"], 0)
-        self.assertEqual(len(payload["gates"]), 10)
+        self.assertEqual(len(payload["gates"]), 11)
         self.assertEqual(payload["gates"][0]["gate"], "installed")
 
     def test_disabled_names_are_echoed(self) -> None:
@@ -1582,7 +1616,7 @@ class Cli(Base):
     def test_partial_run_declares_the_full_denominator(self) -> None:
         code, out = self.tree.run("check", "--only", "register")
         self.assertEqual(code, 0, out)
-        self.assertIn("2 of 10 gates ran", out)
+        self.assertIn("2 of 11 gates ran", out)
 
 
 class NoteCommand(Base):

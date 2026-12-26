@@ -53,18 +53,19 @@ true" - is not an artefact of this tree. Where a host keeps one, the agent does 
 is a **new revision**. **A topic never becomes that record**: a decision that exists only in a topic is
 not yet a requirement.
 
-## The prompt is the intent `[concept]`
+## A plan follows the request `[concept]`
 
-**The prompt is the intent, and it outranks any plan the agent wrote.** The tree is working memory the
-agent wrote for itself; a plan, a leaf or a snapshot is a means to the request, never authority over it.
-An ordering, grouping or scope given in the prompt is followed as given. When the prompt and a plan
-conflict, say so in one line and do what the prompt says: do not re-derive the split from the plan, and
-do not add a plan leaf to justify the difference. A question is a scope of its own: answer it, report an
-adjacent finding, and let the owner decide whether it becomes a change.
+A plan is working memory the agent wrote for itself. It serves a request and never outranks it.
 
-This is the order of intent, not of truth: a document that contradicts the code is still stale, and a
-host-supplied requirement record is the host's to change, never an edit made here (§ A topic is not a
-task). The tree's working memory is rewritten to serve the prompt, not the other way round.
+- **Anchor.** An active plan opens with `goal:`, the request in the asker's words with its date.
+- **Reconcile before acting.** Compare a new instruction with the goal of the plan you hold. Same goal: carry on.
+  It changes the plan: edit or supersede the plan first, say so in one line, then act. Unclear, or costly to undo:
+  ask. The instruction wins either way; never re-derive it from the plan or write a new plan to justify a difference.
+- **Close.** A plan you touched ends the session `done`, `superseded`, `parked`, or still `active` with an owner.
+- **Read.** Only an active plan is read as instructions. Every other status is history.
+
+A question is a scope of its own: answer it, report an adjacent finding, and let the asker decide whether it
+becomes a change. This orders intent, not truth: a document that contradicts the code is still stale.
 
 ## What a topic may hold `[policy]`
 
@@ -131,13 +132,13 @@ that replaced it (a leaf `id` or its file name). Absent `status` means current; 
 its `brief`, body and index row stay. `shape` checks the pair and `briefs` compares no pair with a
 superseded leaf.
 
-**One agent works on one plan at a time.** A plan leaf being worked carries `status: active` and
-`owner: <label>`, the label naming the agent or session. A plan has one owner and a label holds one active
-plan; a topic may have several active plans, one per agent working in parallel. Set both fields before
-starting; at wrap-up drop `owner`, and drop `status` too if nobody should read the plan as in progress.
-Taking over a plan another label owns needs the user's word. A further plan for the same purpose is a
-rewrite of the existing leaf, not a new leaf. **This is a convention, not a lock:** another clone or
-worktree sees a claim only after it is committed and merged.
+**One agent works on one plan at a time.** A plan leaf being worked carries `status: active`, `owner: <label>`
+(the agent or session) and `goal:`. A plan has one owner and a label holds one active plan; a topic may have
+several, one per agent, each named on its own line of `HANDOFF.md` `## Now`. At wrap-up set `done`, `superseded`
+or `parked`, or keep `active` and `owner`. Taking over another label's plan needs the user's word. A further plan
+for the same purpose is a rewrite of the existing leaf, not a new one. **This is a convention, not a lock:**
+another clone sees a claim only after it is committed and merged. `plans` reports an active plan that is
+unowned, unanchored, unnamed or old.
 
 The index's **header names the column holding the file name** (`Leaf`, or `File`); the gate reads that column
 and never assumes the second one, so `| Leaf | What it answers |` and `| id | Leaf | Brief |` both work. The

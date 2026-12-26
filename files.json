@@ -110,16 +110,6 @@
       "src": "port/hooks/pre-commit.sh",
       "dest": ".git/hooks/pre-commit",
       "option": "pre-commit"
-    },
-    {
-      "src": "port/hooks/pre-commit.ps1",
-      "dest": ".git/hooks/pre-commit.ps1",
-      "option": "pre-commit"
-    },
-    {
-      "src": "port/hooks/ci.yml",
-      "dest": ".github/workflows/context.yml",
-      "option": "ci"
     }
   ],
   "skip": [
@@ -138,6 +128,24 @@
     {
       "src": "port/blocks/",
       "why": "source text filled into other files"
+    },
+    {
+      "src": "port/hooks/pre-commit.ps1",
+      "why": "for a Windows copy by hand; Git does not run it"
+    },
+    {
+      "src": "port/hooks/ci.yml",
+      "why": "an example a host adapts; a tree adds nothing to a host's CI"
+    }
+  ],
+  "removed": [
+    {
+      "dest": ".windsurf/rules/context.md",
+      "why": "the Windsurf shell left in 2.0.0"
+    },
+    {
+      "dest": ".git/hooks/pre-commit.ps1",
+      "why": "Git does not run it; no longer installed since 2.1.0"
     }
   ]
 }

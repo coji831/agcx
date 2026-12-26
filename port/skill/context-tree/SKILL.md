@@ -36,7 +36,3 @@ file you are editing**, and stop at the repo boundary. A workspace holding more 
   happened to have open.
 - If the task needs the other tree, say so and ask. Expanding scope silently writes one repo's model
   into another's memory.
-
-> If a workspace ever nests two trees, a `.context-root` marker settles which one owns a path; it, and
-> `resolve --where` to read it, are **not shipped yet** - `contextctl.py` runs `check` and `note`,
-> and `resolve` is not written, so the marker is a design this tree names and no copy carries.

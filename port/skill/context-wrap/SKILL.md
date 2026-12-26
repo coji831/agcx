@@ -15,8 +15,8 @@ Wrap-up is the user's call. Run this when they ask for it, never on a schedule o
 1. **Durable facts** - a conclusion with evidence is a leaf, named in its topic `README.md` in the same turn;
    a choice with a reason is a `decisions.md` row; a fact with neither is one line in `context/MEMORY.md`.
    Nothing durable, write nothing.
-2. **Plan claims** - on each plan you hold, drop `owner:`, and drop `status: active` too if nobody should read
-   it as in progress. Leave other owners' plans alone.
+2. **Close your plans** - set each plan you touched to `done`, `superseded` or `parked`, or keep `status: active`
+   with its `owner:` and `goal:` if work continues. Leave other owners' plans alone.
 3. **`HANDOFF.md`** - rewrite it whole: the date and short commit on top, then `## Now`. Where the topic has
    active plans, rewrite only your own `## Now` line. A count you quote names its command and day.
 4. **`JOURNEY.md`** - append one entry: `python scripts/contextctl.py note --topic <topic> --did "..." --produced <id>`.

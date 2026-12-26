@@ -25,20 +25,23 @@ python -m unittest discover -s tests                # tests for the gates themse
 **Install it** into a repo that has no `context/` (needs [`uv`](https://docs.astral.sh/uv/) and `git`):
 
 ```bash
-uvx --from git+https://github.com/coji831/agcx@v2.0.1 agcx init
+uvx --from git+https://github.com/coji831/agcx@v2.1.0 agcx init
 ```
 
 **Upgrade** an installed tree; the first command only previews:
 
 ```bash
-uvx --from git+https://github.com/coji831/agcx@v2.0.1 agcx upgrade
-uvx --from git+https://github.com/coji831/agcx@v2.0.1 agcx upgrade --apply
+uvx --from git+https://github.com/coji831/agcx@v2.1.0 agcx upgrade
+uvx --from git+https://github.com/coji831/agcx@v2.1.0 agcx upgrade --apply
 ```
+
+After installing, `agcx upgrade --harness claude --hooks --apply` adds an agent or the hooks, and
+`python scripts/contextctl.py new-topic --topic <name> --covers "<one line>"` starts a topic.
 
 **Give an agent the MCP tools** (`check`, `status`, `check_update`), here for Claude Code:
 
 ```bash
-claude mcp add agcx -- uvx --from git+https://github.com/coji831/agcx@v2.0.1 agcx mcp
+claude mcp add agcx -- uvx --from git+https://github.com/coji831/agcx@v2.1.0 agcx mcp
 ```
 
 **By hand instead:** copy `skeleton/` into your repo root, then follow [`ADOPT.md`](ADOPT.md) - eight steps, and

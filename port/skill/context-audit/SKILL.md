@@ -47,6 +47,7 @@ Run the gates and read the output, not only the exit code:
 python scripts/contextctl.py check --all --warn
 ```
 
+List every plan the `plans` gate counts as active, with its owner and goal, for the user to close or keep.
 List every `Verified:` date older than the newest leaf it indexes, and every finding you cannot
 explain. A gate that prints a confident wrong fact is a finding too.
 

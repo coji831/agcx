@@ -19,6 +19,12 @@ def git(repo: Path, *args: str) -> str | None:
     return done.stdout if done.returncode == 0 else None
 
 
+def shipped(name: str, body: str) -> str:
+    """The hash `upgrade` compares: of the marked block for the entry file, else of the whole text."""
+    body = body.replace("\r\n", "\n")
+    return digest(entry_block(body) or body if name == "skeleton/AGENTS.md" else body)
+
+
 def main(argv: list[str]) -> None:
     data = files()
     names = [entry["src"] for entry in data["owned"]] + ["skeleton/AGENTS.md", "port/blocks/context-rules.md"]
@@ -27,16 +33,15 @@ def main(argv: list[str]) -> None:
     if path.is_file():
         for name, values in json.loads(path.read_text(encoding="utf-8")).items():
             found.setdefault(name, set()).update(values)
+    for name in names:  # what this checkout ships, so the next release carries its own hashes
+        found[name].add(shipped(name, (ROOT / name).read_text(encoding="utf-8")))
     for repo in [ROOT, *map(Path, argv)]:
         for tag in (git(repo, "tag") or "").split():
             for name in names:
                 body = git(repo, "show", f"{tag}:{name}")
                 if body is None:
                     continue
-                if name == "skeleton/AGENTS.md":
-                    body = entry_block(body.replace("\r\n", "\n"))
-                if body is not None:
-                    found[name].add(digest(body))
+                found[name].add(shipped(name, body))
     path.write_text(json.dumps({name: sorted(found[name]) for name in names}, indent=2) + "\n",
                     encoding="utf-8", newline="\n")
     print({name: len(found[name]) for name in names})
