@@ -1,0 +1,80 @@
+# Locked
+
+> The decisions behind this shape, and what each release changed. Read when a choice looks arbitrary, or
+> before proposing a change to the pattern. A session never loads this file.
+
+## Decisions
+
+Four sets, each taken before the code that depends on it. A ruling outranks a release note: where a release
+contradicts one, the release is wrong.
+
+### The shape
+
+| Question | Ruling |
+| --- | --- |
+| Does a topic with fewer than four artefacts still hold the argument? | **One `README.md` is enough.** The test is one home and one mutability per artefact that exists, never the count. `skeleton/context/README.md` already says a one-leaf topic needs only `README.md`. |
+| May a `JOURNEY` entry hold reasoning? | **Yes.** An entry records what happened during the turn, reasoning included. It is never corrected, so it records what was thought, not what is true - and nothing loads it. |
+| Is a capture buffer part of the mechanism? | **No, not yet.** The case is not needed, and the home a routing row would name exists in no file. A thought that cannot be filed yet has no home and is not durable. `inbox.md` stays undesigned, with nothing routing to it. |
+| Where does a drained topic's archive live? | **A folder per topic under `archive_dir`** - `context/archive/<topic>/` by default, set once in config. **Never under `topics/`**: every gate scopes to `topics_dir`, so an archive there reads as a live topic and fails `register` and `leaf-index` on a *correct* drain. The default is `[policy]`; the register row names the folder the host actually used, so a host that archives elsewhere is not lying. |
+| Does a drain leave a shim? | **No.** The register row carries the two things a shim carried - the archive folder and the date the receipt was checked - and the archive folder carries two lines introducing itself. A shim is the only artefact that can look live. The gate accepts a legacy shim folder, which needs a line-start `Verified:` or it is a finding. |
+| Which harness holds the canonical copy of the rules? | **The highest-ranked harness present is the port target** - Claude on a Claude+Copilot repo, Copilot on a Copilot-only repo. A declared primary overrides this only on an explicit owner decision. |
+
+**One consequence worth stating.** The archive ruling is correct because of a property worth making deliberate:
+the archive root is invisible to every gate *because* they scope to `topics_dir`. That was true by
+construction and is now tested in both directions, so a later refactor cannot quietly move the scan root.
+
+### The operation
+
+| Question | Ruling |
+| --- | --- |
+| How much of this is enforced? | **Nothing by default.** Each mechanism is a shape a host may enable per trigger as **off** / **surface** / **gate**. The agent writes where a change is reversible and local (`act`), asks where it is irreversible or raises always-loaded cost (`ask`), and needs the owner where the trigger is a judgement (`owner`). |
+| When does wrap-up happen? | **By the user, by default.** A detection that suggests one may be enabled later and stays off; never a schedule. |
+| When does a leaf become a second leaf? | **When the subject changes** - a different question, measurement or verdict. The count capped is fan-out, never conclusions. |
+| Does a host that fills its rule shell have to re-port it? | **A `ported: <date>` line in every filled shell, and no comparison against the block.** A hash gate would need the source block beside the host, and a pointer-only fill is a legal, byte-different body. |
+| Where does the runner live, given it must be copied? | **Inside `skeleton/`, with its config.** Copying `skeleton/` then produces the host's tree and the tool has one copy. Not in `port/`, which holds files that would be harmful if they landed unasked: a runner that does nothing until invoked is not one. |
+| Is the wrapper's cost ever a reason not to check? | **No.** Measured: 6.4 ms of work against 127 ms as a subprocess on an empty tree, but 36.7 ms of work at one leaf, and at 80 leaves the work is 90% of the wall clock. The cost was never the clock; it was the habit. |
+
+### The gates
+
+| Question | Ruling |
+| --- | --- |
+| What is the gate set? | **Nine gates plus `installed`, four of them default.** Each guards an `act`; none guards an `ask` or an `owner` trigger, because those are questions put to a human, not findings. |
+| What is the one exception to off-by-default? | **`installed`**, host only, rated once, disabled in this repo with the reason recorded. It judges whether the tree arrived, not what it says, and it refuses `--skip` because it is the precondition of every other denominator. |
+| What counts as zero subjects? | **A count, not a verdict, unless the location is absent.** `FAIL` when the config points where the tree has nothing; `ok` with the count printed when the location exists and is legitimately empty. Failing both made an install report four blocking findings before its first topic. |
+| What is the `briefs` similarity threshold? | **0.82.** Measured on 49 pairs: 26 hard negatives (one topic, different conclusions) max at **0.649**; rephrased duplicates score **0.4-0.6**. So 0.82 fires on zero negatives and catches near-verbatim copies only. Losing a duplicate is preferred to firing on a true tree. |
+| Does `verified` block on an uncommitted leaf? | **Yes, and that is accepted.** The only fix left is guessing a date from the working tree, and an uncommitted leaf has no history. A commit clears it. |
+| Is there a document length budget? | **No.** Per-document budgets were tried and retired with their arithmetic, and the aggregate with them. The documents answer one question each and are longer than a guess made before they existed; merging to hit a number puts two subjects in one file. What stays budgeted is the **always-loaded surface**: `664 B` entry file, of which the injected block is `625 B`. |
+| What does a gate do with a topic it cannot read? | **It reports it.** A `README.md` with no line starting `Verified:`, or none at all, is a finding in both `register` and `verified`; a subject the gate cannot read is never dropped from the set in silence. |
+| What is the scope of `leaks`? | **The memory tree by default (`context`), and the host widens it.** A host sharing its repo with client code gets a wall of findings from a whole-repo scan; this repo scans `.` because its product is prose. The scope is a `[policy]` in config, the rule is not. |
+| Which harness behaviours are still unverified? | **A verification plan exists for the two most common harnesses**, Claude Code and Copilot in VS Code. Windsurf and Codex stay queued; no path is guessed into a host. |
+
+## 1.4.0 - the first public release
+
+The memory-tree skeleton, the stdlib runner and its gates, the harness ports and the adoption runbook.
+
+## Changing the pattern
+
+1. Propose the change where the decision lives, with the failing case that motivates it.
+2. Apply it, then bump `VERSION`.
+3. Run both, from the repo root:
+
+   ```bash
+   python skeleton/scripts/contextctl.py check --all
+   python -m unittest discover -s tests
+   ```
+
+4. Record the release here, under the reason it was made.
+
+**A change with no failing case behind it is a preference, not a fix.**
+
+## Verifying a release
+
+There is no hash manifest, deliberately: a checksum tells you that a file has not changed, not that it still
+says something true. What verifies a release is:
+
+| Check | Command |
+| --- | --- |
+| the gates hold | `python skeleton/scripts/contextctl.py check --all` |
+| the gates' own tests hold | `python -m unittest discover -s tests` |
+| the shipped tree still installs | copy `skeleton/` into an empty repo, fill the rules, run `check --only installed` |
+| the badge is honest | the CI run on the tagged commit |
