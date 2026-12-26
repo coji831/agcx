@@ -195,6 +195,13 @@ advisory gate nobody has agreed to promote is a permanently quiet one.
 **A count that grows is not automatically a regression.** A host adding leaves adds findings; what matters is
 the debt against the material, not the absolute number.
 
+## Blocking only what is new
+
+`check --base <git-ref>` runs the chosen gates on a temporary shared clone at that commit, then reports only the
+findings the base did not have, and each of them blocks, advisory gates included. Two findings are the same when
+gate, path and message match with digits blanked. The working tree's config judges both sides. It writes only to a
+temporary folder and needs the base commit in the clone's history.
+
 ## The config surface
 
 Keys the gate set requires, and nothing else. Paths: `memory`, `root_rules`, `index_of_topics`,

@@ -80,6 +80,15 @@ The memory-tree skeleton, the stdlib runner and its gates, the harness ports and
 **Whole-file hash:** any edit trips it; hashing a named part needs a parser per language. **No `modified:` key:**
 git already dates a leaf. **No new gate.**
 
+## only what is new
+
+| Was | Is |
+| --- | --- |
+| with a backlog, a new finding in an advisory gate blocked nothing | `check --base <ref>` reports and blocks only findings the base did not have |
+
+**No baseline file:** it goes stale and becomes a second backlog. **SARIF deferred:** `--json` already exists and
+nothing consumes a second format.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

@@ -25,9 +25,12 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import tempfile
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -1456,6 +1459,40 @@ def command_note(root: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def finding_key(finding: Finding) -> tuple[str, str, str]:
+    """What makes a finding the same one in two trees: a moved line or a changed count is not new."""
+    return finding.gate, finding.path, re.sub(r"\d+", "N", finding.message)
+
+
+def findings_at(root: Path, ref: str, cfg: dict, names: list[str], extras: list) -> list[Finding] | str:
+    """The findings the same gates give at `ref`, run in a temporary clone; a string says why not."""
+    def git(where: Path, *args: str) -> str | None:
+        try:
+            done = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    top = git(root, "rev-parse", "--show-toplevel")
+    commit = git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    if not top or not commit:
+        return f'"{ref}" is not a commit in this repository (a shallow clone may not hold it)'
+    with tempfile.TemporaryDirectory() as temp:
+        clone = Path(temp) / "base"
+        if git(root, "clone", "--quiet", "--shared", "--no-checkout", top, str(clone)) is None \
+                or git(clone, "checkout", "--quiet", commit) is None:
+            return f'could not check out "{ref}" in a temporary clone'
+        base = clone / root.resolve().relative_to(Path(top).resolve())
+        # The deny list is never committed, so without this copy every term it finds would look new.
+        deny = str((cfg.get("leaks") or {}).get("deny_file") or ".leaks-deny.txt")
+        if (root / deny).is_file() and base.is_dir():
+            shutil.copy(root / deny, base / deny)
+        ctx = Ctx(base, cfg)
+        results = [GATES[name](ctx) if name in GATES else gate_installed(ctx) for name in names]
+        results += [gate_extra(ctx, str(spec)) for spec in extras]
+        return [finding for result in results for finding in result.findings]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contextctl",
                                      description="Run the gates in GATES.md over an agent-context tree.")
@@ -1465,6 +1502,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", action="append", metavar="GATE", help="run only this gate (repeatable)")
     parser.add_argument("--skip", action="append", metavar="GATE", help="leave this gate out (repeatable)")
     parser.add_argument("--warn", action="store_true", help="print every finding and exit 0")
+    parser.add_argument("--base", metavar="REF",
+                        help="report only findings the tree at this git ref did not have; each one blocks")
     parser.add_argument("--root", default=None, help="tree root (default: current directory)")
     parser.add_argument("--config", default=None, help="path to context.config.json")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
@@ -1523,8 +1562,29 @@ def main(argv: list[str] | None = None) -> int:
     blocking = 0
     advisory_findings = 0
 
+    extras = list(cfg.get("extra_checks") or []) if args.all else []
+    known: Counter = Counter()
+    hidden = 0
+    if args.base:
+        earlier = findings_at(root, args.base, cfg, chosen, extras)
+        if isinstance(earlier, str):
+            print(f"error: --base: {earlier}", file=sys.stderr)
+            return 2
+        known = Counter(finding_key(finding) for finding in earlier)
+        advisory = set()  # a new finding blocks, whichever gate found it
+
     def record(result: Result, forced: bool) -> None:
-        nonlocal blocking, advisory_findings
+        nonlocal blocking, advisory_findings, hidden
+        if args.base:
+            fresh = []
+            for finding in result.findings:
+                key = finding_key(finding)
+                if known[key]:
+                    known[key] -= 1
+                    hidden += 1
+                else:
+                    fresh.append(replace(finding, advisory=False))
+            result.findings = fresh
         blocking_findings = [] if forced else [f for f in result.findings if not f.advisory]
         result.advisory = forced or (bool(result.findings) and not blocking_findings)
         blocking += len(blocking_findings)
@@ -1536,7 +1596,6 @@ def main(argv: list[str] | None = None) -> int:
                bool(args.warn) or name in advisory)
     # A host's own checks are opt-in like the four opt-in gates: `--all` runs them, nothing else does,
     # so a tree with no `extra_checks` still prints the same denominator it always printed.
-    extras = list(cfg.get("extra_checks") or []) if args.all else []
     for spec in extras:
         record(gate_extra(ctx, str(spec)), bool(args.warn))
 
@@ -1556,6 +1615,8 @@ def main(argv: list[str] | None = None) -> int:
             "blocking": blocking,
             "advisory_findings": advisory_findings,
             "disabled": disabled,
+            "base": args.base,
+            "hidden_by_base": hidden,
             "exit": 1 if blocking else 0,
         }
         print(json.dumps(payload, indent=2))
@@ -1569,7 +1630,8 @@ def main(argv: list[str] | None = None) -> int:
     noun = "finding" if blocking == 1 else "findings"
     ran_text = f"{len(results)} of {len(known_names()) + len(extras)} gates ran"
     print(f"{blocking} blocking {noun}; {ran_text}; "
-          f"{advisory_findings} advisory; disabled: {', '.join(disabled) if disabled else 'none'}")
+          f"{advisory_findings} advisory; disabled: {', '.join(disabled) if disabled else 'none'}"
+          + (f"; {hidden} already at {args.base}" if args.base else ""))
     return 1 if blocking else 0
 
 

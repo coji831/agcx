@@ -997,6 +997,29 @@ class Freshness(Base):
         self.assert_passes("check", "--only", "verified")
 
 
+class Baseline(Base):
+    HANDOFF = "context/topics/widget/HANDOFF.md"
+
+    def test_an_old_finding_is_hidden_and_a_new_advisory_one_blocks(self) -> None:
+        self.tree.write(self.HANDOFF, "# no next step\n")
+        self.tree.git()
+        code, out = self.tree.run("check", "--only", "shape", "--base", "HEAD")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 already at HEAD", out)
+        config = json.loads(self.tree.read("context.config.json"))
+        config["checks_advisory"] = ["shape"]
+        (self.tree.root / "context.config.json").write_text(json.dumps(config), encoding="utf-8")
+        self.tree.write("context/topics/widget/L-0002-bare.md", "no frontmatter\n")
+        out = self.assert_fails_with("L-0002-bare.md", "check", "--only", "shape", "--base", "HEAD")
+        self.assertNotIn('no "## Now"', out)
+
+    def test_an_unknown_ref_is_an_error(self) -> None:
+        self.tree.git()
+        code, out = self.tree.run("check", "--base", "no-such-ref")
+        self.assertEqual(code, 2, out)
+        self.assertIn("is not a commit", out)
+
+
 class VerifiedHistory(Base):
     """A leaf with no commit history is named, not left in the summary count alone.
 
