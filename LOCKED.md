@@ -148,6 +148,16 @@ above this one keep the old name.
 **Kinds:** owned, shared, seed, skip. A test fails when the list, the tree and `VERSION` disagree. `MANIFEST.md`
 stays the explanation; the list is what a program reads.
 
+## install and upgrade are a command
+
+| Was | Is |
+| --- | --- |
+| install was a person following `ADOPT.md`; there was no upgrade | `agcx init` and `agcx upgrade`, stdlib only, reading `files.json` |
+
+**Nothing a host wrote is overwritten.** `init` only creates and appends. `upgrade` previews unless `--apply`; a
+pattern file the host edited is shown as a difference and kept unless `--force`; memory and config are never written.
+`.agcx.json` in the host records what was written, and `known.json` covers hosts installed by hand.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

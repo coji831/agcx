@@ -1,0 +1,58 @@
+{
+  "skeleton/scripts/contextctl.py": [
+    "08f957aac83c21b705c89c3ec59dc704e9baadd0d31e8a1e1dc7052974600504",
+    "2286341acdc21cb211e2da419095a671ac5fa3134d919a1ec02a023bf0ab5199",
+    "36e4fc1dc06fa3c413bf35fe14df1bdf7ca8c2177bf88e22ced4adf9aa0337df",
+    "676ff3445f7bb9b057fd19dfd2f93d81e01f4e38fa4e5d65c508c13d9c870773",
+    "69e9e757c3a45e831a97ec7ffed4c4c5465c4db914aaf683f9ed00518d6a67ec",
+    "ad8ba7297eb7abaa5bdd0c31d48965be5434f780c4411deb6f6ef742077d194f",
+    "aece5b6db8cdb5607cc07c5273d34a21e516fa09f89f454ffb591d68741f8cd7",
+    "c92f0bb45efeb9b06be6e6bab8f546b700ceea5545268de87e2353f02a2302f0",
+    "cef8ed7d91bd40171acbddae3aab402db32ce8e6c59eb0d0c59907e776ffc2c0",
+    "d0520ad119c44f951c05e5b6d8cea84101a1bbaea499f9a254e997352db67bd8",
+    "d10456b3ea7939a5a7ebd2a237a2f87f2248678cb9b02778512388402ac0de70"
+  ],
+  "skeleton/context/README.md": [
+    "42137d2d579df1d87c42082c9f5849838572410959c4690a556df23433313e66",
+    "4a26bd9bbccf5784f4fda05a28a0134da6fa71919dd2a334d7ce0c269af5073c",
+    "54a4ffaae7b984010ffc235f2dc88425cf2e3978d2fb221da80c30b7a1a4577b",
+    "810efb1da2030b0d63955a73f1efdf46e73faccd4fde71478fd2e66ff13a981d",
+    "8d391b0caea5f5f218d1dc8025fba59b211dbc3332d4c8fdab21cc66e4045e1b",
+    "e5cc069f05b50db510488cde6c1550011e120e95675908357af3681849c28066",
+    "ec5ee43275b707870555b0850d052a2566bc99d9a7b00be8886be62336b8dfc3"
+  ],
+  "port/skill/context-audit/SKILL.md": [
+    "a331adf5ce36ebb0ad8fe1324f3c6ed3e3babf0bd57cd954cf1b9d03a110da13"
+  ],
+  "port/skill/context-tree/SKILL.md": [
+    "11f3fc4cda88fd03888dda322af283e490a8b4b454abf43ff80c74cbee9c81fa",
+    "19cae3bafb6ec9ab1ea944f65ab54f28de935bb7f9ec049ed376c35c52486789"
+  ],
+  "port/skill/context-wrap/SKILL.md": [
+    "b5974956a0b32ba65b691f033f101f8096dd694aaac8f3340499a737d9c60ee5"
+  ],
+  "port/skill-stub/context-audit/SKILL.md": [
+    "736083b37756f521504b74f88cc629b77ab1b547090f6229f3b04b356c8a564b"
+  ],
+  "port/skill-stub/context-tree/SKILL.md": [
+    "52578e573d59941b694691f1c212bbadd4513711e3e138e3e7bf6c16e0e889a4"
+  ],
+  "port/skill-stub/context-wrap/SKILL.md": [
+    "edb5cc39231b9bd845a07978cc75cb0732ac8f2e1f91d4da20a3525fb4924482"
+  ],
+  "port/hooks/memory_hooks.py": [
+    "b63e032d37f040df7cf39b2e2f26fceb38f6161276aa256228ed58d076881da9"
+  ],
+  "port/AGENTS-stub.md": [
+    "6ba650c6b43c656edd51440e1bc7f053f2249032d9d4fd1711c4c582e8c9b6bd"
+  ],
+  "skeleton/AGENTS.md": [
+    "e06c4bc36257b28f4b79e075380f3d2196d1f2d380452bc11ce9e66f6379d103"
+  ],
+  "port/blocks/context-rules.md": [
+    "1695d5fa84fa3bac871229ee42e2eca86a9de8f416289a6e57eaef159045e5aa",
+    "399ea2d04bf9a38fcb545e8641182074f2957544bb05cebfbd30a63d2f286e01",
+    "47d7923da57417ba81cc8dd14608089a7e002985a4aa35f8e5202948622c503e",
+    "95de48913566139a67261a507b5208888fb86cab6ab36fbfe7008bae8a4198e7"
+  ]
+}

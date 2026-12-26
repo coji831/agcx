@@ -30,6 +30,10 @@ rule in the host's own root rules, attached to something the host already does -
 touch earns its `id:`, its `brief:` and its index row in that same turn*.
 The rule is cheaper than a booked migration pass, and it survives the sessions that were never planned.
 
+**A host with no `context/` can be installed by command** from a checkout of this repo: `python -m agcx init --repo
+<repo>`, with `--dry-run` to see the writes first. The steps below are the same work by hand, and the only route for a
+host that already has a tree of its own.
+
 ## Step 2 - copy the memory, the gate runner, and its config
 
 ```bash

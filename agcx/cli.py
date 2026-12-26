@@ -1,0 +1,335 @@
+"""`agcx init` installs into a host that has no tree; `agcx upgrade` brings an installed one forward.
+
+Nothing a host wrote is overwritten: `init` only creates and appends, `upgrade` previews unless `--apply`, and a
+pattern file the host edited is shown as a difference and left alone unless `--force`.
+"""
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+from .content import (MARKER, digest, entry_block, files, known, source, split_shell, text, version)
+
+HARNESSES = ("claude", "copilot", "cursor")  # rank order: the first present holds the rules
+SKILL_DIR = {"claude": ".claude/skills", "copilot": ".github/skills"}
+OPTIONS = ("hooks", "pre-commit", "ci")
+RECORD = ".agcx.json"
+
+
+class Stop(Exception):
+    pass
+
+
+class Plan:
+    """Writes are collected and reported before any happens."""
+
+    def __init__(self, repo: Path) -> None:
+        self.repo = repo
+        self.writes: dict[str, str] = {}
+        self.notes: list[str] = []
+        self.hashes: dict[str, str] = {}
+        self.edited = 0
+
+    def read(self, dest: str) -> str | None:
+        path = self.repo / dest
+        return text(path) if path.is_file() else None
+
+    def write(self, dest: str, value: str, verb: str) -> None:
+        self.writes[dest] = value
+        self.notes.append(f"  {verb:<8} {dest}")
+
+    def apply(self) -> None:
+        for dest, value in self.writes.items():
+            path = self.repo / dest
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(value, encoding="utf-8", newline="\n")
+            if value.startswith("#!"):
+                path.chmod(0o755)
+
+
+def detect(repo: Path) -> list[str]:
+    signs = {"claude": ("CLAUDE.md", ".claude"),
+             "copilot": (".github/copilot-instructions.md", ".github/instructions", ".github/skills"),
+             "cursor": (".cursor",)}
+    return [name for name in HARNESSES if any((repo / sign).exists() for sign in signs[name])]
+
+
+def applies(entry: dict, harnesses: list[str], options: set[str]) -> bool:
+    return entry.get("harness") in (None, *harnesses) and entry.get("option") in (None, *options)
+
+
+def skill_homes(harnesses: list[str]) -> list[str]:
+    """Skill folders in rank order: the first holds each body, the rest a stub."""
+    return [SKILL_DIR[name] for name in harnesses if name in SKILL_DIR]
+
+
+def expand(entry: dict, harnesses: list[str]) -> list[tuple[str, str]]:
+    """(destination, text) for one file entry; a skill goes where the harnesses read skills."""
+    dest, body, homes = entry["dest"], source(entry["src"]), skill_homes(harnesses)
+    if dest.startswith("{skills}"):
+        return [(dest.replace("{skills}", homes[0]), body)] if homes else []
+    if dest.startswith("{other_skills}"):
+        name = dest.split("/")[1]
+        canonical = f"{homes[0]}/{name}/SKILL.md" if homes else ""
+        return [(dest.replace("{other_skills}", home), body.replace("<canonical skill path>", canonical))
+                for home in homes[1:]]
+    return [(dest, body)]
+
+
+def shell_for(harness: str) -> dict:
+    return next(entry for entry in files()["shared"] if entry.get("harness") == harness)
+
+
+def fill(shell: str, block: str) -> str:
+    head = shell.split(MARKER)[0]
+    return f"{head}ported: {date.today().isoformat()}\n\n{block}"
+
+
+def pointer(shell: str, target: str) -> str:
+    head = shell.split(MARKER)[0]
+    return f"{head}ported: {date.today().isoformat()}\n\nThe rules for this tree are in `{target}`; read it before you write.\n"
+
+
+def append_lines(plan: Plan, dest: str, wanted: str) -> None:
+    have = plan.read(dest) or ""
+    missing = [line for line in wanted.splitlines()
+               if line and not line.startswith("#") and line not in have.splitlines()]
+    if missing:
+        head = have if not have or have.endswith("\n") else have + "\n"
+        plan.write(dest, head + "\n".join(missing) + "\n", "append" if have else "create")
+
+
+def plan_init(repo: Path, harnesses: list[str], options: set[str]) -> Plan:
+    if (repo / "context").exists():
+        raise Stop("context/ already exists. For an installed tree run `agcx upgrade`; to merge a tree "
+                   "written by hand, follow ADOPT.md.")
+    plan, listed = Plan(repo), files()
+    target = shell_for(harnesses[0])["dest"]
+    # Claude reads CLAUDE.md in place of AGENTS.md, so a new CLAUDE.md would hide a host's existing AGENTS.md.
+    hides = not (repo / "CLAUDE.md").is_file() and (repo / "AGENTS.md").is_file()
+    entry_file = "CLAUDE.md" if "claude" in harnesses and not hides else "AGENTS.md"
+
+    for entry in listed["owned"]:
+        if entry.get("option") == "agents-stub" or not applies(entry, harnesses, options):
+            continue
+        for dest, body in expand(entry, harnesses):
+            have = plan.read(dest)
+            if have is None:
+                plan.write(dest, body, "create")
+                plan.hashes[dest] = digest(body)
+            elif digest(have) != digest(body):
+                plan.notes.append(f"  keep     {dest} (yours differs; not overwritten)")
+
+    block = entry_block(source("skeleton/AGENTS.md"))
+    have = plan.read(entry_file)
+    if have is None:
+        plan.write(entry_file, f"# {entry_file} - entry point\n\n{block}\n", "create")
+    elif entry_block(have) is None:
+        plan.write(entry_file, have.rstrip("\n") + f"\n\n{block}\n", "append")
+    elif entry_block(have) != block:
+        raise Stop(f"{entry_file} already holds a different context block; run `agcx upgrade`")
+    plan.hashes[entry_file + "#block"] = digest(block)
+    if entry_file == "CLAUDE.md" and len(harnesses) > 1:
+        if plan.read("AGENTS.md") is None:
+            plan.write("AGENTS.md", source("port/AGENTS-stub.md"), "create")
+        else:
+            plan.notes.append("  keep     AGENTS.md (add a line there that points at CLAUDE.md)")
+
+    rules = source("port/blocks/context-rules.md")
+    shells = []
+    for name in harnesses:
+        entry = shell_for(name)
+        shell, dest = source(entry["src"]), entry["dest"]
+        if plan.read(dest) is not None:
+            plan.notes.append(f"  keep     {dest} (already there; fill it by hand)")
+            continue
+        shells.append(dest)
+        plan.write(dest, fill(shell, rules) if dest == target else pointer(shell, target), "create")
+        if dest == target:
+            plan.hashes[dest + "#rules"] = digest(rules)
+
+    append_lines(plan, ".gitignore", source("skeleton/.gitignore") + (".context-loads.log\n" if "hooks" in options else ""))
+
+    for entry in listed["seed"]:
+        if not applies(entry, harnesses, options):
+            continue
+        dest, body = entry["dest"], source(entry["src"])
+        if dest.startswith(".git/") and not (repo / ".git").is_dir():
+            plan.notes.append(f"  skip     {dest} (not a git repository)")
+            continue
+        if plan.read(dest) is not None:
+            plan.notes.append(f"  keep     {dest} (yours; merge by hand if you want the pattern's)")
+            continue
+        if dest == "context.config.json":
+            config = json.loads(body)
+            config.update(entry_file=entry_file, shells=shells, port_target=target)
+            config.pop("_comment", None)
+            body = json.dumps(config, indent=2) + "\n"
+        if dest == "context/topics/INDEX.md":
+            body = "".join(line for line in body.splitlines(True) if "topics/widget/" not in line)
+        plan.write(dest, body, "create")
+    return plan
+
+
+def installed_harnesses(repo: Path, record: dict) -> list[str]:
+    if record.get("harnesses"):
+        return record["harnesses"]
+    return [name for name in HARNESSES if (repo / shell_for(name)["dest"]).is_file()]
+
+
+def installed_options(repo: Path, record: dict) -> set[str]:
+    if "options" in record:
+        return set(record["options"])
+    return {"hooks"} if (repo / "scripts/memory_hooks.py").is_file() else set()
+
+
+def replace(plan: Plan, record: dict, key: str, have: str, new: str, shipped: str, force: bool, label: str) -> bool:
+    """Say whether `have` may become `new`: unchanged, untouched since install, or forced."""
+    if digest(have) == digest(new):
+        plan.hashes[key] = digest(new)
+        return False
+    if digest(have) == record.get("hashes", {}).get(key) or digest(have) in known().get(shipped, []) or force:
+        plan.hashes[key] = digest(new)
+        return True
+    plan.edited += 1
+    diff = difflib.unified_diff(have.splitlines(), new.splitlines(), "yours", "new release", lineterm="", n=1)
+    lines = list(diff)
+    plan.notes.append(f"  edited   {label} (left alone; --force replaces it)")
+    plan.notes += ["           " + line for line in lines[:40]]
+    if len(lines) > 40:
+        plan.notes.append(f"           ... {len(lines) - 40} more lines")
+    return False
+
+
+def plan_upgrade(repo: Path, force: bool) -> tuple[Plan, list[str], set[str]]:
+    if not (repo / "context").is_dir() or not (repo / "scripts/contextctl.py").is_file():
+        raise Stop("no installed tree here (context/ and scripts/contextctl.py); run `agcx init`")
+    plan, listed = Plan(repo), files()
+    record = json.loads(plan.read(RECORD) or "{}")
+    newer = tuple(map(int, record.get("version", "0").split("."))) > tuple(map(int, version().split(".")))
+    if newer:
+        raise Stop(f"this tree was written by agcx {record['version']}, newer than {version()}")
+    harnesses, options = installed_harnesses(repo, record), installed_options(repo, record)
+    config = json.loads(plan.read("context.config.json") or "{}")
+    entry_file = config.get("entry_file", "AGENTS.md")
+
+    for entry in listed["owned"]:
+        if entry.get("option") == "agents-stub" or not applies(entry, harnesses, options):
+            continue
+        for dest, body in expand(entry, harnesses):
+            have = plan.read(dest)
+            if have is None:
+                plan.write(dest, body, "add")
+                plan.hashes[dest] = digest(body)
+            elif replace(plan, record, dest, have, body, entry["src"], force, dest):
+                plan.write(dest, body, "update")
+
+    have = plan.read(entry_file)
+    block = entry_block(source("skeleton/AGENTS.md"))
+    old = entry_block(have) if have is not None else None
+    if old is None:
+        plan.notes.append(f"  missing  the context block in {entry_file}; add it by hand (ADOPT.md step 5)")
+    elif replace(plan, record, entry_file + "#block", old, block, "skeleton/AGENTS.md", force,
+                 f"the block in {entry_file}"):
+        plan.write(entry_file, have.replace(old, block), "update")
+
+    target = config.get("port_target")
+    parts = split_shell(plan.read(target) or "") if target else None
+    if parts is None:
+        plan.notes.append("  missing  a filled rule shell at `port_target`; fill it by hand (ADOPT.md step 6)")
+    else:
+        rules = source("port/blocks/context-rules.md")
+        if replace(plan, record, target + "#rules", parts[1], rules, "port/blocks/context-rules.md", force,
+                   f"the rules in {target}"):
+            head = fill(parts[0].split("ported: ")[0] + MARKER, rules)
+            plan.write(target, head, "update")
+
+    append_lines(plan, ".gitignore", source("skeleton/.gitignore"))
+    shipped = json.loads(source("skeleton/context.config.json"))
+    absent = [key for key in shipped if key not in config and key != "_comment"]
+    if absent:
+        plan.notes.append(f"  note     context.config.json has no {', '.join(absent)}; defaults apply")
+    return plan, harnesses, options
+
+
+def finish(plan: Plan, harnesses: list[str], options: set[str]) -> None:
+    plan.apply()
+    record = {"version": version(), "harnesses": harnesses, "options": sorted(options), "hashes": plan.hashes}
+    (plan.repo / RECORD).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+
+
+def ask(question: str, default: str) -> str:
+    try:
+        return input(f"{question} [{default}]: ").strip() or default
+    except EOFError:  # the Windows null device claims to be a terminal
+        print()
+        return default
+
+
+def choose(args: argparse.Namespace, repo: Path) -> tuple[list[str], set[str]]:
+    found = detect(repo)
+    options = {name for name in OPTIONS if getattr(args, name.replace("-", "_"))}
+    interactive = sys.stdin.isatty() and not args.yes
+    picked = args.harness
+    if not picked and interactive:
+        picked = ask(f"Which agents use this repo ({', '.join(HARNESSES)}), comma separated", ",".join(found))
+        if not options and ask("Wire the hooks that check memory writes (y/n)", "n").lower() == "y":
+            options.add("hooks")
+    names = [name.strip() for name in (picked or ",".join(found)).split(",") if name.strip()]
+    unknown = sorted(set(names) - set(HARNESSES))
+    if unknown or not names:
+        raise Stop(f"say which agents use this repo: --harness {','.join(HARNESSES)}")
+    return [name for name in HARNESSES if name in names], options
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="agcx", description="Install or upgrade the context/ memory tree.")
+    parser.add_argument("--version", action="version", version=f"agcx {version()}")
+    commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="install into a repo that has no context/")
+    init.add_argument("--harness", help=f"comma separated: {', '.join(HARNESSES)}")
+    for name in OPTIONS:
+        init.add_argument(f"--{name}", action="store_true", help=f"also install the {name} sample")
+    init.add_argument("--yes", action="store_true", help="ask nothing")
+    init.add_argument("--dry-run", action="store_true", help="show what would be written")
+    upgrade = commands.add_parser("upgrade", help="bring an installed tree to this release (previews by default)")
+    upgrade.add_argument("--apply", action="store_true", help="write the changes")
+    upgrade.add_argument("--force", action="store_true", help="also replace pattern files you edited")
+    for sub in (init, upgrade):
+        sub.add_argument("--repo", default=".", help="the host repo (default: current directory)")
+    args = parser.parse_args(argv)
+    repo = Path(args.repo).resolve()
+
+    try:
+        if not repo.is_dir():
+            raise Stop(f"{repo} is not a folder")
+        if args.command == "init":
+            harnesses, options = choose(args, repo)
+            plan, write = plan_init(repo, harnesses, options), not args.dry_run
+        else:
+            plan, harnesses, options = plan_upgrade(repo, args.force)
+            write = args.apply
+    except (Stop, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    print("\n".join(plan.notes) or "  nothing to change")
+    if not write:
+        hint = "--apply" if args.command == "upgrade" else "the same command without --dry-run"
+        print(f"nothing written; run {hint} to write {len(plan.writes)} files")
+        return 0
+    finish(plan, harnesses, options)
+    print(f"agcx {version()}: {len(plan.writes)} files written, {plan.edited} left alone")
+    check = subprocess.run([sys.executable, "scripts/contextctl.py", "check", "--only", "installed"],
+                           cwd=repo, capture_output=True, text=True)
+    print(check.stdout.strip())
+    return check.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
