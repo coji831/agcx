@@ -233,6 +233,47 @@ only `context/topics/INDEX.md`; summarising read the topic's `README.md` and `HA
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
+## 2.1.2 - a newer release reaches the people it is for
+
+Failing cases, each observed on 2.1.1 with a local repository standing in for the release source:
+
+- `agcx check-update` run from a newer package in a repo whose runner was 2.1.0, with 2.1.1 the newest tag, printed
+  `contextctl 2.1.1 is up to date` and exited 0.
+- the `session-start` hook printed no notice while `v99.0.0` was tagged.
+- `agcx init` and `agcx upgrade --apply` printed no notice while `v99.0.0` was tagged.
+- against a server that accepted the connection and never answered, `check` on Windows returned after 40.0 s, when
+  the test server closed it, despite the 3 s timeout.
+
+| Was | Is |
+| --- | --- |
+| `agcx check-update` compared the release of the package running it | it compares the release of the repo's runner, as the `check_update` MCP tool does |
+| with no installed tree it said `up to date` | it says there is no installed tree, and names the newest release and its own; exit 2 when the newest is newer |
+| the hook printed `## Now` only | it also prints the host runner's notice; a missing or broken runner, or one from before `update_notice`, adds nothing |
+| `init` and `upgrade` dropped the runner's stderr | they pass it on |
+| the release query read git through a pipe | it reads a file, and git gives up on a silent HTTP transfer; the same server now costs 3.2 s, once a day |
+
+**Also in this release, new behaviour:** rule 5 of `CONTRIBUTING.md` calls that a MINOR; the owner decided it ships
+as 2.1.2. A maintainer marks a release as important with a second tag, `important-vX.Y.Z`, beside `vX.Y.Z`. A host
+whose runner is older than the newest marked release is told the update is important and to tell the user to update
+now; the upgrade command still names the newest release, and approval is still required. A marked tag with no release
+tag of its own is ignored. Same `git ls-remote --tags` call; the daily cache gains an `important` key, and a cache
+without it is asked for again. A runner before 2.1.2 ignores the tag, so its own notice does not change.
+
+**Not added:** one mark, no other severity levels, and no new command. A preview (`upgrade` without `--apply`, `init --dry-run`) runs
+no check and still says nothing about releases.
+
+**Observed:** in two headless Claude Code sessions (haiku) the hook's notice reached the session, was passed to the
+user, and no upgrade was attempted.
+
+**A limit:** if `upgrade` keeps an edited old runner but updates the hook, that hook still uses the old query, which
+on Windows can hold a session start against a silent server.
+
+**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice in Copilot; an `important-v` tag on the
+public repository. The important wording was seen in one headless session (haiku): the agent passed on the advice to
+update now, last in its reply, without the word "important".
+
+To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.

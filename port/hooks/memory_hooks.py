@@ -3,13 +3,14 @@
 
 Reads the harness's JSON payload on stdin. Stdlib only.
 
-    session-start   print the `## Now` section of every topic HANDOFF.md (capped)
+    session-start   print the `## Now` section of every topic HANDOFF.md (capped), then any release notice
     after-edit      after a write under context/, run the gates; exit 2 hands the findings to the agent
     log-load        append a loaded rule file, or a read under context/, to .context-loads.log
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -57,6 +58,19 @@ def relative(root: Path, name: str) -> str:
         return ""
 
 
+def release_notice(root: Path) -> str:
+    """The host runner's notice of a newer release, or "". A session start never fails for it."""
+    try:
+        spec = importlib.util.spec_from_file_location("contextctl", root / "scripts" / "contextctl.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # its dataclasses look themselves up there
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(module)
+        return module.update_notice() or ""
+    except (Exception, SystemExit):  # no runner, or one from before `update_notice`
+        return ""
+
+
 def session_start(root: Path) -> int:
     lines: list[str] = []
     for handoff in sorted(root.glob("context/topics/*/HANDOFF.md")):
@@ -71,9 +85,12 @@ def session_start(root: Path) -> int:
             lines += [f"{handoff.parent.name}:"] + section
     if len(lines) > NOW_CAP:
         lines = lines[:NOW_CAP] + [f"... {len(lines) - NOW_CAP} more lines in context/topics/*/HANDOFF.md"]
+    sys.stdout.reconfigure(encoding="utf-8")
     if lines:
-        sys.stdout.reconfigure(encoding="utf-8")
-        print("Open handoffs (## Now):\n" + "\n".join(lines))
+        print("Open handoffs (## Now):\n" + "\n".join(lines), flush=True)
+    notice = release_notice(root)
+    if notice:
+        print(notice)
     return 0
 
 

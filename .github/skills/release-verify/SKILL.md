@@ -20,6 +20,10 @@ is written after the run exists. It cannot go in `LOCKED.md`: the tag is cut bef
 immutable, so a release section that quoted its own run id could only be true by being wrong about when it was
 written. `LOCKED.md` records the version and the decision, neither of which depends on a run id.
 
+**An important release** also gets the tag `important-v<X.Y.Z>`, which makes a host on an older runner tell its
+user to update now. Push it beside `v<X.Y.Z>`, or later, only when staying behind loses data or gives wrong results;
+runners before 2.1.2 ignore it.
+
 ## 2. The gate and the tests pass **at the tag**, from a clean clone
 
 ```bash
