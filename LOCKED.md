@@ -268,8 +268,9 @@ user, and no upgrade was attempted.
 **A limit:** if `upgrade` keeps an edited old runner but updates the hook, that hook still uses the old query, which
 on Windows can hold a session start against a silent server.
 
-**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice in Copilot; how an agent reacts to the
-important wording in a live session; an `important-v` tag on the public repository.
+**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice in Copilot; an `important-v` tag on the
+public repository. The important wording was seen in one headless session (haiku): the agent passed on the advice to
+update now, last in its reply, without the word "important".
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
