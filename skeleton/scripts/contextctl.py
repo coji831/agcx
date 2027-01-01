@@ -36,7 +36,7 @@ from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
-__version__ = "2.1.2"  # the release this copy came from; a test holds it equal to VERSION
+__version__ = "2.2.0"  # the release this copy came from; a test holds it equal to VERSION
 
 FAN_OUT = 10
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

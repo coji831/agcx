@@ -162,13 +162,17 @@ identity, never order**; dated filenames belong only inside append-only logs.
 
 ## When a topic closes `[policy]`
 
+**`context/` is working memory; what stays true belongs in the host's permanent docs**, the folders `docs_dirs` in
+`context.config.json` names. A topic with an open item is distilled and stays open. The `close-topic` skill runs
+these steps and writes nothing the user has not picked.
+
 | Artefact | Fate |
 | --- | --- |
-| `MUST-KNOW.md` | **distil** to the durable home, then delete the file |
-| `research/` | move to the durable home if still true, else archive |
+| `MUST-KNOW.md` | **distil** to the permanent docs, then delete the file |
+| `research/` | move to the permanent docs if still true, else archive |
 | `JOURNEY.md` | **archive wholesale** - never delete; it is the dataset |
 | `plan/`, `HANDOFF.md`, **the topic folder** | delete - a stale "next" is a trap, and so is a folder a reader can open looking for work that moved |
-| leaves, `decisions.md` | what is still true becomes a line in `MEMORY.md` or a rule in `MUST-KNOW.md`; the leaf itself is archived, not deleted, because it holds the evidence the distilled line rests on |
+| leaves, `decisions.md` | what is still true goes to the permanent docs; `MEMORY.md` or `MUST-KNOW.md` gets a line only when it is needed before you know which doc to open; the leaf itself is archived, not deleted, because it holds the evidence |
 | the register row | **rewrite it as an address**: its first cell becomes the archive folder, and its date is the day the receipt was checked |
 
 **No shim.** A drained topic leaves nothing under `topics/`. The register row carries the two things a shim used to

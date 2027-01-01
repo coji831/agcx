@@ -66,6 +66,7 @@ drift).
 - `skill/context-tree/SKILL.md` - the read order, the stop point, which tree applies, and how to list or summarise topics; only its `description` is always paid, the body loads on match; **the canonical copy**, installed into the port target's skill directory.
 - `skill/context-audit/SKILL.md` - the on-demand audit: contradictions, dead references, freshness, a sampled truth pass, and a report; only its `description` is always paid, the body loads on audit; **the canonical copy**, installed with the port target's skills.
 - `skill/context-wrap/SKILL.md` - the wrap-up write order: facts, plan claims, handoff, journal, register; run only when the user asks; **the canonical copy**.
+- `skill/close-topic/SKILL.md` - distils what lasts from a topic into the host's docs, then archives it; run only when the user asks; **the canonical copy**.
 - `skill-stub/<skill>/SKILL.md` - the pointer a non-canonical harness gets for each skill when it reads its own skill directory: same frontmatter so it still loads, then the canonical path and a stop-if-missing rule; here because it exists only when a host runs two skill-reading harnesses.
 - `AGENTS-stub.md` - the pointer at `CLAUDE.md` for a harness that reads `AGENTS.md` while `CLAUDE.md` is canonical; here because Claude reads one **instead of** the other, never both.
 - `hooks/README.md` - the four hook **intents** and what each level costs; read when choosing enforcement; stable.
