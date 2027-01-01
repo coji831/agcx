@@ -109,7 +109,7 @@ What each vendor calls them, verified 2026-11-07; a blank is "not documented her
 | --- | --- | --- | --- |
 | **rule wrapper** | `port/blocks/context-rules.md` | frontmatter differs per harness (`applyTo` / `paths` / `globs` / none) - **shell lives in `skeleton/`** | **fill** the port target's shell with the block; every other present harness gets **one line pointing at it** |
 | **hook config** | `port/blocks/hook-commands.md` | the whole JSON differs (event names, payload keys) - **no shell in `skeleton/`**, because it executes | **copy** a shape from `port/hooks/`, then take its `command` strings from the block |
-| **skill** | - nothing to split | - | **copy** `port/skill/context-tree/`, `port/skill/context-audit/` and `port/skill/context-wrap/` to the port target's skill directory; other present harnesses get `port/skill-stub/<skill>/SKILL.md`, one stub per skill |
+| **skill** | - nothing to split | - | **copy** `port/skill/context-tree/`, `port/skill/context-audit/`, `port/skill/context-wrap/` and `port/skill/close-topic/` to the port target's skill directory; other present harnesses get `port/skill-stub/<skill>/SKILL.md`, one stub per skill |
 
 **Why the skill is not a placeholder.** Its frontmatter (`name`, `description`) is identical across Copilot,
 Claude and Codex - it is the Agent Skills standard - so only the *directory* varies. A body block plus a

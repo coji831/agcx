@@ -25,14 +25,14 @@ python -m unittest discover -s tests                # tests for the gates themse
 **Install it** into a repo that has no `context/` (needs [`uv`](https://docs.astral.sh/uv/) and `git`):
 
 ```bash
-uvx --from git+https://github.com/coji831/agcx@v2.1.2 agcx init
+uvx --from git+https://github.com/coji831/agcx@v2.2.0 agcx init
 ```
 
 **Upgrade** an installed tree; the first command only previews:
 
 ```bash
-uvx --from git+https://github.com/coji831/agcx@v2.1.2 agcx upgrade
-uvx --from git+https://github.com/coji831/agcx@v2.1.2 agcx upgrade --apply
+uvx --from git+https://github.com/coji831/agcx@v2.2.0 agcx upgrade
+uvx --from git+https://github.com/coji831/agcx@v2.2.0 agcx upgrade --apply
 ```
 
 After installing, `agcx upgrade --harness claude --hooks --apply` adds an agent or the hooks, and
@@ -41,7 +41,7 @@ After installing, `agcx upgrade --harness claude --hooks --apply` adds an agent 
 **Give an agent the MCP tools** (`check`, `status`, `check_update`), here for Claude Code:
 
 ```bash
-claude mcp add agcx -- uvx --from git+https://github.com/coji831/agcx@v2.1.2 agcx mcp
+claude mcp add agcx -- uvx --from git+https://github.com/coji831/agcx@v2.2.0 agcx mcp
 ```
 
 **By hand instead:** copy `skeleton/` into your repo root, then follow [`ADOPT.md`](ADOPT.md) - eight steps, and
@@ -87,7 +87,7 @@ skeleton/                     the shells a host fills
 
 port/                         the shared text, and what cannot be a shell
   blocks/           context-rules.md · hook-commands.md - the text, once
-  skill/            context-tree/SKILL.md · context-audit/SKILL.md · context-wrap/SKILL.md - the canonical bodies (port target only)
+  skill/            context-tree/SKILL.md · context-audit/SKILL.md · context-wrap/SKILL.md · close-topic/SKILL.md - the canonical bodies (port target only)
   skill-stub/       <skill>/SKILL.md - the pointer every other present harness gets, one per skill
   AGENTS-stub.md    the pointer at CLAUDE.md, for a harness that reads AGENTS.md
 ```

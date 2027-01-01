@@ -233,6 +233,29 @@ only `context/topics/INDEX.md`; summarising read the topic's `README.md` and `HA
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
+## 2.2.0 - what lasts leaves the memory tree for the host's docs
+
+Failing case, observed on a host closing a topic by hand under 2.1.2: the closing table sent what was still true to
+`MEMORY.md` or `MUST-KNOW.md`, inside `context/`, no shipped skill ran the table, and the topic turned out to have
+open actions and pointers into it that the table does not mention.
+
+| Was | Is |
+| --- | --- |
+| still-true knowledge went to `MEMORY.md` or `MUST-KNOW.md` | it goes to the host's permanent docs; those two files take only what is needed before a doc is chosen |
+| the host had no way to say where its docs are | `docs_dirs` in `context.config.json` |
+| closing was a table to follow by hand | the `close-topic` skill: list what is open, propose by number, write what is picked, archive only when nothing is open |
+
+**Not added:** no gate and no runner command. `upgrade` does not add `docs_dirs` to a config a host already has;
+the skill asks instead.
+
+**Observed:** in a throwaway host, headless Claude Code (sonnet), one run: asked to close a topic with an open action
+it wrote nothing and listed the items; told to keep all it edited one doc and left the topic open; told the action was
+done it archived the topic, rewrote the register row, and `check --all` printed 0 blocking findings.
+
+**UNVERIFIED:** Copilot; smaller models; a topic with leaves or a `MUST-KNOW.md`.
+
+To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
+
 ## 2.1.2 - a newer release reaches the people it is for
 
 Failing cases, each observed on 2.1.1 with a local repository standing in for the release source:

@@ -23,7 +23,7 @@ Each block opens with `<!-- block: <name> -->` and `<!-- authority: <path> -->`.
 
 | File here | Lands at | Why it is not in `skeleton/` |
 | --- | --- | --- |
-| `skill/context-tree/SKILL.md`, `skill/context-audit/SKILL.md`, `skill/context-wrap/SKILL.md` | the **port target**'s skill directory - `.claude/skills/`, or `.github/skills/` on a Copilot-only repo (**unverified**) | **one body, one home.** Which directory depends on which harnesses the host runs |
+| `skill/context-tree/SKILL.md`, `skill/context-audit/SKILL.md`, `skill/context-wrap/SKILL.md`, `skill/close-topic/SKILL.md` | the **port target**'s skill directory - `.claude/skills/`, or `.github/skills/` on a Copilot-only repo (**unverified**) | **one body, one home.** Which directory depends on which harnesses the host runs |
 | `skill-stub/<skill>/SKILL.md` | every other present harness with a verified skill path, one stub per skill | **a pointer, not a copy.** Two 41-line bodies drift, and the `ported` gate dates a shell rather than comparing the bodies (`GATES.md`) |
 | `AGENTS-stub.md` | `<repo>/AGENTS.md` - only when `CLAUDE.md` is canonical and a present harness reads `AGENTS.md` | **a pointer.** Claude reads `CLAUDE.md` *instead of* `AGENTS.md`; a second full copy is dead text |
 | `hooks/pre-commit.sh`, `pre-commit.ps1` | `.git/hooks/pre-commit` | not a repo file at all, and a **choice** |

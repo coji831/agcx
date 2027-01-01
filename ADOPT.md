@@ -31,7 +31,7 @@ touch earns its `id:`, its `brief:` and its index row in that same turn*.
 The rule is cheaper than a booked migration pass, and it survives the sessions that were never planned.
 
 **A host with no `context/` can be installed by command** run
-`uvx --from git+https://github.com/coji831/agcx@v2.1.2 agcx init --repo <repo>`, with `--dry-run` to see the writes first. The steps below are the same work by hand, and the only route for a
+`uvx --from git+https://github.com/coji831/agcx@v2.2.0 agcx init --repo <repo>`, with `--dry-run` to see the writes first. The steps below are the same work by hand, and the only route for a
 host that already has a tree of its own.
 
 ## Step 2 - copy the memory, the gate runner, and its config
@@ -141,7 +141,7 @@ Then, in this order:
    One body per repo, never two.
 3. **Copy the skills** to the **highest-ranked present harness that has a verified skill path** - usually
    the port target itself, unless the port target is Cursor, which documents no skill mechanism. Copy
-   `port/skill/context-tree/`, `port/skill/context-audit/` and `port/skill/context-wrap/`; `port/skill-stub/<skill>/` goes to every
+   `port/skill/context-tree/`, `port/skill/context-audit/`, `port/skill/context-wrap/` and `port/skill/close-topic/`; `port/skill-stub/<skill>/` goes to every
    other present harness with a verified path, one stub per skill. No verified path means **no skill**,
    not a guessed one. **No gate checks a skill:** the copy is its only proof, so a green `check --all`
    does not mean it landed.
