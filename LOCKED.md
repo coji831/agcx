@@ -248,15 +248,20 @@ Failing cases, each observed on 2.1.1 with a local repository standing in for th
 | --- | --- |
 | `agcx check-update` compared the release of the package running it | it compares the release of the repo's runner, as the `check_update` MCP tool does |
 | with no installed tree it said `up to date` | it says there is no installed tree, and names the newest release and its own; exit 2 when the newest is newer |
-| the hook printed `## Now` only | it also prints the host runner's notice; a missing, older or broken runner adds nothing |
+| the hook printed `## Now` only | it also prints the host runner's notice; a missing or broken runner, or one from before `update_notice`, adds nothing |
 | `init` and `upgrade` dropped the runner's stderr | they pass it on |
 | the release query read git through a pipe | it reads a file, and git gives up on a silent HTTP transfer; the same server now costs 3.2 s, once a day |
 
 **Not added:** no severity levels and no new command. A preview (`upgrade` without `--apply`, `init --dry-run`) runs
 no check and still says nothing about releases.
 
-**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice inside a live harness session, Copilot's
-included.
+**Observed:** in two headless Claude Code sessions (haiku) the hook's notice reached the session, was passed to the
+user, and no upgrade was attempted.
+
+**A limit:** if `upgrade` keeps an edited old runner but updates the hook, that hook still uses the old query, which
+on Windows can hold a session start against a silent server.
+
+**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice in Copilot.
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
