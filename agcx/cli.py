@@ -394,6 +394,21 @@ def choose(args: argparse.Namespace, repo: Path) -> tuple[list[str], set[str]]:
     return [name for name in HARNESSES if name in names], options
 
 
+def check_update(start: Path) -> int:
+    """Compare the release the tree at `start` runs; with no tree there, this command's own."""
+    module = runner.load()
+    repo = module.find_root(start)
+    if (repo / "scripts/contextctl.py").is_file():
+        code, message = mcp.release_state(mcp.host_version(repo))
+    else:
+        code, message = mcp.release_state(version())
+        if code != 1:
+            newest = module.latest_release() or "none found"
+            message = f"no installed tree here; newest release: {newest}; this command is agcx {version()}"
+    print(message)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agcx", description="Install or upgrade the context/ memory tree.")
     parser.add_argument("--version", action="version", version=f"agcx {version()}")
@@ -416,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_argument("--repo", default=".", help="the host repo (default: current directory)")
     args = parser.parse_args(argv)
     if args.command == "check-update":
-        return runner.load().command_check_update()
+        return check_update(Path.cwd().resolve())
     repo = Path(args.repo).resolve()
     if args.command == "mcp":
         return mcp.serve(repo)
@@ -452,6 +467,8 @@ def main(argv: list[str] | None = None) -> int:
     check = subprocess.run([sys.executable, "scripts/contextctl.py", "check", "--only", "installed"],
                            cwd=repo, capture_output=True, text=True)
     print(check.stdout.strip())
+    sys.stdout.flush()
+    sys.stderr.write(check.stderr)  # the release notice is printed there
     return check.returncode
 
 

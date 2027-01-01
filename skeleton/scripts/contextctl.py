@@ -36,7 +36,7 @@ from datetime import date, datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
-__version__ = "2.1.1"  # the release this copy came from; a test holds it equal to VERSION
+__version__ = "2.1.2"  # the release this copy came from; a test holds it equal to VERSION
 
 FAN_OUT = 10
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1641,12 +1641,17 @@ def latest_release(force: bool = False) -> str | None:
         pass
     found = None
     try:
-        done = subprocess.run(["git", "ls-remote", "--tags", "--refs", update_source()], capture_output=True,
-                              text=True, timeout=3, stdin=subprocess.DEVNULL,
-                              env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        # A file, not a pipe: on Windows git's HTTP child holds a pipe open, and the timeout then waits for it.
+        with tempfile.TemporaryFile() as listed:
+            done = subprocess.run(["git", "-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=3", "ls-remote",
+                                   "--tags", "--refs", update_source()], stdout=listed, stderr=subprocess.DEVNULL,
+                                  timeout=3, stdin=subprocess.DEVNULL,
+                                  env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+            listed.seek(0)
+            output = listed.read().decode("utf-8", "replace")
         if done.returncode == 0:
-            tags = [tuple(map(int, m.groups())) for m in re.finditer(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$",
-                                                                     done.stdout, re.M)]
+            tags = [tuple(map(int, m.groups())) for m in re.finditer(r"refs/tags/v(\d+)\.(\d+)\.(\d+)\r?$",
+                                                                     output, re.M)]
             found = ".".join(map(str, max(tags))) if tags else ""
     except (OSError, subprocess.SubprocessError):
         pass

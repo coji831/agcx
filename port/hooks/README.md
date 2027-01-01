@@ -28,7 +28,7 @@ disables: the soft version is a one-word change at the call site, not a second s
 
 | Action | Fires | Does | Blocks? |
 | --- | --- | --- | --- |
-| `session-start` | a session starts | prints each topic handoff's `## Now`, at most 40 lines | no |
+| `session-start` | a session starts | prints each topic handoff's `## Now`, at most 40 lines, then the runner's notice of a newer release | no |
 | `after-edit` | after a write | under `context/`, runs `check`; exit 2 hands the findings to the agent | the write already happened |
 | `log-load` | a rule file loads, or a file is read | appends it to `.context-loads.log` - add that name to `.gitignore` | no |
 

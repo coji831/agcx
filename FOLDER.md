@@ -70,7 +70,7 @@ drift).
 - `AGENTS-stub.md` - the pointer at `CLAUDE.md` for a harness that reads `AGENTS.md` while `CLAUDE.md` is canonical; here because Claude reads one **instead of** the other, never both.
 - `hooks/README.md` - the four hook **intents** and what each level costs; read when choosing enforcement; stable.
 - `hooks/pre-commit.sh`, `pre-commit.ps1`, `ci.yml` - the intents as shapes to adapt: gate the commit, gate the merge; **never installed by default**, and a host's existing CI is never added to or merged into; change only when the tooling does.
-- `hooks/memory_hooks.py` - the example handler: session-start `## Now`, the after-edit check and the load log.
+- `hooks/memory_hooks.py` - the example handler: session-start `## Now` and release notice, the after-edit check and the load log.
 - `hooks/claude-settings.json` - its Claude Code wiring.
 - `hooks/copilot-vscode-hooks.json` - its Copilot wiring, here because **no real session has run it**; a guess inside `skeleton/` would be trusted and then not load.
 

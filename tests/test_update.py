@@ -4,9 +4,11 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -57,6 +59,67 @@ class Releases(unittest.TestCase):
         json.loads(done.stdout)
         self.assertEqual(self.run_it("scripts/contextctl.py", "check-update").returncode, 2)
         self.assertEqual(self.run_it("-m", "agcx", "check-update").returncode, 2)
+
+    def runner_of(self, release: str) -> None:
+        path = self.host / "scripts/contextctl.py"
+        path.write_text(path.read_text(encoding="utf-8").replace(f'__version__ = "{HAVE}"', f'__version__ = "{release}"'),
+                        encoding="utf-8")
+
+    def session_start(self) -> subprocess.CompletedProcess:
+        shutil.copy(ROOT / "port/hooks/memory_hooks.py", self.host / "scripts")
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(self.host)}):
+            return self.run_it("scripts/memory_hooks.py", "session-start", stdin="{}")
+
+    def test_check_update_compares_the_release_the_repo_runs(self) -> None:
+        self.git("tag", f"v{HAVE}")
+        self.runner_of("0.1.0")
+        done = self.run_it("-m", "agcx", "check-update")
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("this tree runs 0.1.0", done.stdout)
+
+    def test_check_update_without_a_tree_names_its_own_release(self) -> None:
+        shutil.rmtree(self.host / "scripts")
+        for tag, code in ((f"v{HAVE}", 0), ("v99.0.0", 2)):
+            self.git("tag", tag)
+            done = self.run_it("-m", "agcx", "check-update")
+            self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+            self.assertIn(f"no installed tree here; newest release: {tag[1:]}; this command is agcx {HAVE}",
+                          done.stdout)
+
+    def test_a_session_start_reports_a_newer_release(self) -> None:
+        self.git("tag", "v99.0.0")
+        done = self.session_start()
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertIn("agcx 99.0.0 is available", done.stdout)
+
+    def test_a_session_start_is_silent_about_a_runner_with_no_notice(self) -> None:
+        self.git("tag", "v99.0.0")
+        for body in ("import sys\n", "raise SystemExit(3)\n", "def broken(:\n", None):
+            path = self.host / "scripts/contextctl.py"
+            path.unlink(missing_ok=True)
+            if body:
+                path.write_text(body, encoding="utf-8")
+            done = self.session_start()
+            self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""), body)
+
+    def test_a_source_that_never_answers_does_not_hold_a_session_start(self) -> None:
+        with socket.socket() as server:  # the connection is queued and no byte ever comes back
+            server.bind(("127.0.0.1", 0))
+            server.listen(8)
+            url = f"http://127.0.0.1:{server.getsockname()[1]}/releases.git"
+            with mock.patch.dict(os.environ, {"AGCX_UPDATE_URL": url, "NO_PROXY": "127.0.0.1"}):
+                started = time.monotonic()
+                done = self.session_start()
+        self.assertLess(time.monotonic() - started, 20)
+        self.assertEqual((done.returncode, done.stdout), (0, ""), done.stderr)
+
+    def test_an_install_and_an_upgrade_pass_the_notice_on(self) -> None:
+        self.git("tag", "v99.0.0")
+        shutil.rmtree(self.host / "scripts")
+        for command in (("init", "--harness", "claude"), ("upgrade", "--apply")):
+            done = self.run_it("-m", "agcx", *command)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("agcx 99.0.0 is available", done.stderr)
 
     def test_ci_and_an_opt_out_do_not_ask(self) -> None:
         self.git("tag", "v99.0.0")

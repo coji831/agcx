@@ -55,14 +55,19 @@ def status(repo: Path) -> str:
     return "\n".join(lines[:41])
 
 
-def check_update(repo: Path) -> str:
-    have, module = host_version(repo), runner.load()
+def release_state(have: str) -> tuple[int, str]:
+    """Ask now. 0 up to date, 2 a release newer than `have`, 1 could not ask; and what to say."""
+    module = runner.load()
     newer = module.latest_release(force=True)
     if newer is None:
-        return f"could not reach {module.update_source()}"
+        return 1, f"could not reach {module.update_source()}"
     if newer and module.release_number(newer) > module.release_number(have):
-        return module.update_message(newer, have)
-    return f"up to date ({have})"
+        return 2, module.update_message(newer, have)
+    return 0, f"up to date ({have})"
+
+
+def check_update(repo: Path) -> str:
+    return release_state(host_version(repo))[1]
 
 
 def call(repo: Path, name: str) -> dict:

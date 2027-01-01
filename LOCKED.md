@@ -233,6 +233,33 @@ only `context/topics/INDEX.md`; summarising read the topic's `README.md` and `HA
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
+## 2.1.2 - a newer release reaches the people it is for
+
+Failing cases, each observed on 2.1.1 with a local repository standing in for the release source:
+
+- `agcx check-update` run from a newer package in a repo whose runner was 2.1.0, with 2.1.1 the newest tag, printed
+  `contextctl 2.1.1 is up to date` and exited 0.
+- the `session-start` hook printed no notice while `v99.0.0` was tagged.
+- `agcx init` and `agcx upgrade --apply` printed no notice while `v99.0.0` was tagged.
+- against a server that accepted the connection and never answered, `check` on Windows returned after 40.0 s, when
+  the test server closed it, despite the 3 s timeout.
+
+| Was | Is |
+| --- | --- |
+| `agcx check-update` compared the release of the package running it | it compares the release of the repo's runner, as the `check_update` MCP tool does |
+| with no installed tree it said `up to date` | it says there is no installed tree, and names the newest release and its own; exit 2 when the newest is newer |
+| the hook printed `## Now` only | it also prints the host runner's notice; a missing, older or broken runner adds nothing |
+| `init` and `upgrade` dropped the runner's stderr | they pass it on |
+| the release query read git through a pipe | it reads a file, and git gives up on a silent HTTP transfer; the same server now costs 3.2 s, once a day |
+
+**Not added:** no severity levels and no new command. A preview (`upgrade` without `--apply`, `init --dry-run`) runs
+no check and still says nothing about releases.
+
+**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice inside a live harness session, Copilot's
+included.
+
+To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
+
 ## Changing the pattern
 
 1. Propose the change where the decision lives, with the failing case that motivates it.
