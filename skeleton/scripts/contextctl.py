@@ -1626,8 +1626,9 @@ def release_number(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r"\d+", version)[:3])
 
 
-def latest_release(force: bool = False) -> str | None:
-    """The newest `vX.Y.Z` tag, "" when there is none, None when the source could not be asked. Cached a day."""
+def releases(force: bool = False) -> tuple[str | None, str]:
+    """The newest `vX.Y.Z` tag ("" when there is none, None when the source could not be asked), and the newest
+    release a maintainer also tagged `important-vX.Y.Z` ("" when there is none). Cached a day."""
     base = os.environ.get("AGCX_CACHE_DIR")
     if not base:
         home = os.environ.get("LOCALAPPDATA") if sys.platform == "win32" else os.environ.get("XDG_CACHE_HOME")
@@ -1636,10 +1637,10 @@ def latest_release(force: bool = False) -> str | None:
     try:
         saved = json.loads(cache.read_text(encoding="utf-8"))
         if not force and saved["source"] == update_source() and 0 <= now - saved["at"] < UPDATE_EVERY:
-            return saved["latest"]
+            return saved["latest"], saved["important"]  # a cache from an older runner has no key: ask again
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    found = None
+    found, important = None, ""
     try:
         # A file, not a pipe: on Windows git's HTTP child holds a pipe open, and the timeout then waits for it.
         with tempfile.TemporaryFile() as listed:
@@ -1650,21 +1651,27 @@ def latest_release(force: bool = False) -> str | None:
             listed.seek(0)
             output = listed.read().decode("utf-8", "replace")
         if done.returncode == 0:
-            tags = [tuple(map(int, m.groups())) for m in re.finditer(r"refs/tags/v(\d+)\.(\d+)\.(\d+)\r?$",
-                                                                     output, re.M)]
+            tags, marked = ({tuple(map(int, m.groups())) for m in
+                             re.finditer(rf"refs/tags/{prefix}v(\d+)\.(\d+)\.(\d+)\r?$", output, re.M)}
+                            for prefix in ("", "important-"))
             found = ".".join(map(str, max(tags))) if tags else ""
+            important = ".".join(map(str, max(tags & marked))) if tags & marked else ""
     except (OSError, subprocess.SubprocessError):
         pass
     try:  # a failure is cached too, so being offline costs the timeout once a day
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps({"source": update_source(), "at": now, "latest": found}), encoding="utf-8")
+        cache.write_text(json.dumps({"source": update_source(), "at": now, "latest": found, "important": important}),
+                         encoding="utf-8")
     except OSError:
         pass
-    return found
+    return found, important
 
 
-def update_message(newer: str, have: str = __version__) -> str:
-    return (f"agcx {newer} is available; this tree runs {have}. Tell the user and suggest upgrading; do not "
+def update_message(newer: str, have: str = __version__, important: str = "") -> str:
+    urged = important and release_number(important) > release_number(have)
+    advice = ("This update is important: tell the user to update now; do not" if urged
+              else "Tell the user and suggest upgrading; do not")
+    return (f"agcx {newer} is available; this tree runs {have}. {advice} "
             f"upgrade without their approval.\n  preview: uvx --from git+{update_source()}@v{newer} agcx upgrade\n"
             f"  apply:   the same command with --apply")
 
@@ -1672,18 +1679,20 @@ def update_message(newer: str, have: str = __version__) -> str:
 def update_notice(have: str = __version__) -> str | None:
     if os.environ.get("CI") or os.environ.get("AGCX_NO_UPDATE_CHECK"):
         return None
-    newer = latest_release()
-    return update_message(newer, have) if newer and release_number(newer) > release_number(have) else None
+    newer, important = releases()
+    if newer and release_number(newer) > release_number(have):
+        return update_message(newer, have, important)
+    return None
 
 
 def command_check_update() -> int:
     """Ask now. 0 up to date, 2 a newer release, 1 could not ask."""
-    newer = latest_release(force=True)
+    newer, important = releases(force=True)
     if newer is None:
         print(f"contextctl {__version__}: could not reach {update_source()}")
         return 1
     if newer and release_number(newer) > release_number(__version__):
-        print(update_message(newer))
+        print(update_message(newer, important=important))
         return 2
     print(f"contextctl {__version__} is up to date")
     return 0

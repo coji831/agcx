@@ -403,7 +403,7 @@ def check_update(start: Path) -> int:
     else:
         code, message = mcp.release_state(version())
         if code != 1:
-            newest = module.latest_release() or "none found"
+            newest = module.releases()[0] or "none found"
             message = f"no installed tree here; newest release: {newest}; this command is agcx {version()}"
     print(message)
     return code

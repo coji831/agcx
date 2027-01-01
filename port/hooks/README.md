@@ -32,6 +32,9 @@ disables: the soft version is a one-word change at the call site, not a second s
 | `after-edit` | after a write | under `context/`, runs `check`; exit 2 hands the findings to the agent | the write already happened |
 | `log-load` | a rule file loads, or a file is read | appends it to `.context-loads.log` - add that name to `.gitignore` | no |
 
+When the maintainer marked a release newer than the host's as important, the notice says so and asks the agent to
+tell the user to update now; it still upgrades nothing without approval.
+
 The load log answers what no gate can: whether the read order was followed.
 
 **Observed** in a headless Claude Code 2.1.352 session, 2026-12-26: `session-start` handed over `## Now`,

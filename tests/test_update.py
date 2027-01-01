@@ -92,6 +92,45 @@ class Releases(unittest.TestCase):
         self.assertEqual((done.returncode, done.stderr), (0, ""))
         self.assertIn("agcx 99.0.0 is available", done.stdout)
 
+    def notices(self) -> list[str]:
+        """The notice on each surface: a check, check-update both ways, the session start and MCP."""
+        call = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "check_update"}})
+        reply = json.loads(self.run_it("-m", "agcx", "mcp", stdin=call + "\n").stdout)
+        return [self.check().stderr, self.run_it("scripts/contextctl.py", "check-update").stdout,
+                self.run_it("-m", "agcx", "check-update").stdout, self.session_start().stdout,
+                reply["result"]["content"][0]["text"]]
+
+    def test_an_important_release_is_urged_everywhere(self) -> None:
+        for tag in ("v98.0.0", "important-v98.0.0", "v99.0.0"):  # the important one is not the newest
+            self.git("tag", tag)
+        for text in self.notices():
+            self.assertIn("agcx 99.0.0 is available", text)
+            self.assertIn("This update is important: tell the user to update now; do not upgrade without", text)
+            self.assertIn("@v99.0.0 agcx upgrade", text)
+
+    def test_an_important_tag_that_does_not_apply_changes_nothing(self) -> None:
+        self.runner_of("50.0.0")
+        # at the runner's release, below it, and above it with no release tag of its own
+        for tag in ("v49.0.0", "important-v49.0.0", "v50.0.0", "important-v50.0.0", "important-v98.0.0", "v99.0.0"):
+            self.git("tag", tag)
+        for text in self.notices():
+            self.assertIn("Tell the user and suggest upgrading", text)
+            self.assertNotIn("important", text)
+
+    def test_a_cache_from_an_older_runner_is_asked_again(self) -> None:
+        for tag in ("v99.0.0", "important-v99.0.0"):
+            self.git("tag", tag)
+        cache = self.root / "cache/update.json"
+        cache.parent.mkdir()
+        old = {"source": self.releases.as_uri(), "at": time.time(), "latest": "99.0.0"}
+        cache.write_text(json.dumps(old), encoding="utf-8")
+        self.assertIn("This update is important", self.check().stderr)
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+        # an older runner reads these three keys and no others
+        self.assertEqual((saved["source"], saved["latest"], saved["important"]),
+                         (self.releases.as_uri(), "99.0.0", "99.0.0"))
+        self.assertIsInstance(saved["at"], float)
+
     def test_a_session_start_is_silent_about_a_runner_with_no_notice(self) -> None:
         self.git("tag", "v99.0.0")
         for body in ("import sys\n", "raise SystemExit(3)\n", "def broken(:\n", None):
@@ -132,6 +171,8 @@ class Releases(unittest.TestCase):
         with mock.patch.dict(os.environ, {"AGCX_UPDATE_URL": (self.root / "gone").as_uri()}):
             self.assertNotIn("available", self.check().stderr)
             self.assertEqual(self.run_it("scripts/contextctl.py", "check-update").returncode, 1)
+            cache = json.loads((self.root / "cache/update.json").read_text(encoding="utf-8"))
+            self.assertEqual((cache["latest"], cache["important"]), (None, ""))
 
     def test_an_agent_is_told_over_mcp(self) -> None:
         self.git("tag", "v99.0.0")

@@ -58,11 +58,11 @@ def status(repo: Path) -> str:
 def release_state(have: str) -> tuple[int, str]:
     """Ask now. 0 up to date, 2 a release newer than `have`, 1 could not ask; and what to say."""
     module = runner.load()
-    newer = module.latest_release(force=True)
+    newer, important = module.releases(force=True)
     if newer is None:
         return 1, f"could not reach {module.update_source()}"
     if newer and module.release_number(newer) > module.release_number(have):
-        return 2, module.update_message(newer, have)
+        return 2, module.update_message(newer, have, important)
     return 0, f"up to date ({have})"
 
 

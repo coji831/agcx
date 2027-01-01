@@ -252,7 +252,14 @@ Failing cases, each observed on 2.1.1 with a local repository standing in for th
 | `init` and `upgrade` dropped the runner's stderr | they pass it on |
 | the release query read git through a pipe | it reads a file, and git gives up on a silent HTTP transfer; the same server now costs 3.2 s, once a day |
 
-**Not added:** no severity levels and no new command. A preview (`upgrade` without `--apply`, `init --dry-run`) runs
+**Also in this release, new behaviour:** rule 5 of `CONTRIBUTING.md` calls that a MINOR; the owner decided it ships
+as 2.1.2. A maintainer marks a release as important with a second tag, `important-vX.Y.Z`, beside `vX.Y.Z`. A host
+whose runner is older than the newest marked release is told the update is important and to tell the user to update
+now; the upgrade command still names the newest release, and approval is still required. A marked tag with no release
+tag of its own is ignored. Same `git ls-remote --tags` call; the daily cache gains an `important` key, and a cache
+without it is asked for again. A runner before 2.1.2 ignores the tag, so its own notice does not change.
+
+**Not added:** one mark, no other severity levels, and no new command. A preview (`upgrade` without `--apply`, `init --dry-run`) runs
 no check and still says nothing about releases.
 
 **Observed:** in two headless Claude Code sessions (haiku) the hook's notice reached the session, was passed to the
@@ -261,7 +268,8 @@ user, and no upgrade was attempted.
 **A limit:** if `upgrade` keeps an edited old runner but updates the hook, that hook still uses the old query, which
 on Windows can hold a session start against a silent server.
 
-**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice in Copilot.
+**UNVERIFIED:** the hang fix outside Windows and over SSH; the hook's notice in Copilot; how an agent reacts to the
+important wording in a live session; an `important-v` tag on the public repository.
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
