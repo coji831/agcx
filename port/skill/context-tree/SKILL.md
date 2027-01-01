@@ -1,11 +1,11 @@
 ---
 name: context-tree
-description: "Read order and stop point for this repo's context/ memory tree, and which tree applies in a multi-root workspace. Use when starting a task in this repo, or when a task may touch context/."
+description: "Pick up work, list topics or summarise one topic from this repo's context/ memory tree: read order, stop point, and which tree applies in a multi-root workspace. Use when starting or resuming a task in this repo, when asked which topics exist or where one stands, or when a task may touch context/."
 ---
 
 # context-tree
 
-The rules are `context/README.md`. This file is only the order, and it is the only copy of that order.
+The rules are `context/README.md`. This file holds the read order, and it is the only copy of that order.
 
 ## Read, then stop
 
@@ -24,6 +24,14 @@ unclear. `JOURNEY.md` is never read by an agent.
 
 If the handoff contradicts the code, **the code wins**, and the contradiction is a finding worth
 recording.
+
+## List or summarise
+
+For these two requests, read only the files named here.
+
+- **List topics:** read `context/topics/INDEX.md` and print one line per row: topic, what it covers, verified date.
+- **Summarise one topic:** read its `README.md` and `HANDOFF.md`, then report its purpose, state and next step.
+  With no `HANDOFF.md` the topic has not been wrapped up: say so, and do not guess a next step.
 
 ## Which tree
 

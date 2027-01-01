@@ -1,6 +1,6 @@
 ---
 name: context-tree
-description: "Read order and stop point for this repo's context/ memory tree, and which tree applies in a multi-root workspace. Use when starting a task in this repo, or when a task may touch context/."
+description: "Pick up work, list topics or summarise one topic from this repo's context/ memory tree: read order, stop point, and which tree applies in a multi-root workspace. Use when starting or resuming a task in this repo, when asked which topics exist or where one stands, or when a task may touch context/."
 ---
 
 # context-tree
