@@ -224,8 +224,12 @@ either. Its read order is for starting a task, so nothing said to read only the 
 **A PATCH by the owner's decision.** `CONTRIBUTING.md` rule 5 calls new guidance a MINOR, and this is new guidance.
 It is numbered 2.1.1 anyway; the rule is unchanged, and 2.2.0 is a separate, later release.
 
-**Not added:** no command, gate or new file. **UNVERIFIED:** no real agent session has been observed matching the new
-description, or keeping to the named files, for either request.
+**Not added:** no command, gate or new file.
+
+Observed on Claude Code headless, haiku, in a temp install: both requests triggered `context-tree`; listing read
+only `context/topics/INDEX.md`; summarising read the topic's `README.md` and `HANDOFF.md` and also `MEMORY.md`,
+`MUST-KNOW.md` and usually `INDEX.md`, so it is not limited to the two files. `JOURNEY.md` was never read.
+**UNVERIFIED:** other models, other harnesses, and a host with its own global rules.
 
 To upgrade: `agcx upgrade`, then `agcx upgrade --apply`.
 
